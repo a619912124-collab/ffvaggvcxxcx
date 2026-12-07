@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filter Studio — 耦合矩阵综合</title>
+<style>
+:root {
+  --bg: #f3f4f6; --panel: #fff; --line: #e2e5ea;
+  --txt: #1a202c; --muted: #6b7280;
+  --acc: #1d4ed8; --acc-dark: #1e3a8a;
+  --s21: #dc2626; --s11: #2563eb; --gd: #7c3aed;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  min-height: 100%; display: flex; flex-direction: column;
+  font: 13px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--txt);
+}
+header {
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line);
+}
+header h1 { font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+header h1 .beta { color: var(--acc); font-size: 12px; font-weight: 600; vertical-align: super; }
+header .sub { color: var(--muted); font-size: 12px; }
+.mode-toggle { margin-left: auto; display: flex; gap: 0; border: 1px solid var(--line);
+  border-radius: 8px; overflow: hidden; align-self: center; }
+.mode-toggle button {
+  padding: 6px 14px; font-size: 12.5px; font-weight: 600; border: none;
+  background: #fff; color: #475569; cursor: pointer; }
+.mode-toggle button + button { border-left: 1px solid var(--line); }
+.mode-toggle button.on { background: var(--acc); color: #fff; }
+#banner { padding: 0 18px; max-height: 96px; overflow-y: auto; }
+#banner:empty { display: none; }
+.banner-in {
+  margin: 10px 0 0; padding: 8px 14px; border-radius: 8px; font-size: 12.5px;
+}
+.banner-in.warn { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+.banner-in.err  { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+.banner-in.ok   { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+main { flex: 1; display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+
+/* ---------- left parameter panel ---------- */
+aside {
+  width: 272px; flex: none; display: flex; flex-direction: column; gap: 10px;
+  position: sticky; top: 12px;
+}
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px 14px;
+}
+.card h3 {
+  font-size: 12px; font-weight: 650; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 9px;
+}
+.fld { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.fld:last-child { margin-bottom: 0; }
+.fld label { color: #374151; flex: none; }
+.fld .unit { color: var(--muted); font-size: 11.5px; flex: none; width: 30px; text-align: left; }
+input[type=number], select {
+  width: 100%; min-width: 0; padding: 5px 7px; font: inherit;
+  border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: var(--txt);
+}
+input[type=number]:focus, select:focus { outline: 2px solid #bfdbfe; border-color: var(--acc); }
+input[type=checkbox] { accent-color: var(--acc); }
+.hint { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; line-height: 1.55; }
+.btn-sm {
+  padding: 4px 10px; font-size: 12px; border: 1px dashed #cbd5e1; border-radius: 6px;
+  background: #f8fafc; color: #334155; cursor: pointer;
+}
+.btn-sm:hover { border-color: var(--acc); color: var(--acc); }
+.btn-sm:disabled { opacity: .45; cursor: not-allowed; }
+/* destructive / interruptive actions, wherever they sit (not just .proj-row) */
+.btn-sm.danger { color: #b91c1c; border-color: #fecaca; }
+.btn-sm.danger:hover { border-color: #dc2626; color: #dc2626; }
+#run {
+  width: 100%; padding: 9px; font-size: 14px; font-weight: 650;
+  color: #fff; background: var(--acc); border: none; border-radius: 8px; cursor: pointer;
+}
+#run:hover { background: var(--acc-dark); }
+#run:disabled { opacity: .55; cursor: wait; }
+#run-diplexer {
+  width: 100%; padding: 9px; font-size: 14px; font-weight: 650;
+  color: #fff; background: var(--acc); border: none; border-radius: 8px; cursor: pointer;
+}
+#run-diplexer:hover { background: var(--acc-dark); }
+#run-diplexer:disabled { opacity: .55; cursor: wait; }
+
+/* ---------- zero-point editor ---------- */
+.zero-hdr {
+  display: grid; grid-template-columns: 1fr 36px 36px 24px; gap: 5px;
+  font-size: 10.5px; color: var(--muted); margin-bottom: 4px; align-items: center;
+}
+.zero-hdr span:not(:first-child) { text-align: center; }
+.zero-row {
+  display: grid; grid-template-columns: 1fr 36px 36px 24px; gap: 5px;
+  margin-bottom: 6px; align-items: center;
+}
+.zero-row .znode { padding: 5px 3px; text-align: center; }
+.zero-row.dip { grid-template-columns: 1fr 36px 36px 24px; }
+.zero-row button {
+  width: 22px; height: 22px; border: none; border-radius: 5px; justify-self: center;
+  background: #fee2e2; color: #b91c1c; font-size: 13px; cursor: pointer; line-height: 1;
+}
+.zero-row button:hover { background: #fecaca; }
+
+/* ---------- stopband spec editor ---------- */
+.spec-hdr {
+  display: grid; grid-template-columns: 1fr 1fr 44px 24px; gap: 4px;
+  font-size: 10.5px; color: var(--muted); margin-bottom: 4px;
+}
+.spec-hdr span:not(:last-child) { text-align: center; }
+.spec-row {
+  display: grid; grid-template-columns: 1fr 1fr 44px 24px; gap: 4px;
+  margin-bottom: 6px; align-items: center;
+}
+.spec-row input { padding: 5px 3px; text-align: center; }
+.spec-row button {
+  width: 22px; height: 22px; border: none; border-radius: 5px; justify-self: center;
+  background: #fee2e2; color: #b91c1c; font-size: 13px; cursor: pointer; line-height: 1;
+}
+.spec-row button:hover { background: #fecaca; }
+.metrics {
+  margin-top: 9px; font-size: 11.5px; line-height: 1.75; color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+.metrics .il { color: #92400e; }
+.metrics .ok, .metrics .good { color: #047857; font-weight: 600; }
+.metrics .bad { color: #b91c1c; font-weight: 600; }
+.metrics .none { color: var(--muted); }
+.metrics .row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#optimize {
+  width: 100%; padding: 7px; font-size: 12.5px; font-weight: 650;
+  color: #fff; background: #047857; border: none; border-radius: 7px; cursor: pointer;
+}
+#optimize:hover { background: #065f46; }
+#optimize:disabled { opacity: .5; cursor: wait; }
+
+/* ---------- band-edge inputs ---------- */
+.edge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.edge-row > div { flex: 1 1 100px; min-width: 0; }
+.edge-row .cap { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.edge-row input { width: 100%; }
+.edge-note { font-size: 11px; color: var(--muted); margin-top: 6px;
+  font-variant-numeric: tabular-nums; line-height: 1.7; }
+
+/* ---------- project save / load ---------- */
+.proj-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.proj-row input, .proj-row select {
+  flex: 1; min-width: 0; padding: 5px 7px; font-size: 12px;
+}
+.proj-row .btn-sm { flex: 0 0 auto; border-style: solid; }
+.proj-row .btn-sm.danger { color: #b91c1c; border-color: #fecaca; }
+.proj-row .btn-sm.danger:hover { border-color: #dc2626; color: #dc2626; }
+.proj-note { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.proj-note .dirty { color: #92400e; }
+
+/* ---------- design-space explorer ---------- */
+.explore-box { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+.explore-hint { font-size: 11px; color: var(--muted); line-height: 1.55; margin-bottom: 7px; }
+.mini-lab { font-size: 11.5px; color: #374151; flex: 0 0 auto; align-self: center; }
+.explore-box .proj-row input { flex: 0 0 62px; }
+.explore-box .proj-row .btn-sm { margin-left: auto; }
+#explore-card { display: none; }
+#explore-card.on { display: block; }
+table.cand { width: 100%; border-collapse: collapse; font-size: 12px;
+  font-variant-numeric: tabular-nums; }
+table.cand th, table.cand td { padding: 5px 8px; text-align: right;
+  border-bottom: 1px solid #eef0f3; white-space: nowrap; }
+table.cand th { background: #f8fafc; color: #475569; font-weight: 600;
+  position: sticky; top: 0; }
+table.cand td.z { text-align: left; color: var(--muted); font-size: 11px;
+  white-space: normal; }
+table.cand tr.best td { background: #ecfdf5; }
+table.cand tr.cur td { background: #eff6ff; }
+table.cand tr.bad td.il { color: #b91c1c; }
+table.cand td.il { font-weight: 650; }
+table.cand button { padding: 3px 9px; font-size: 11.5px; border: 1px solid #cbd5e1;
+  border-radius: 5px; background: #f8fafc; cursor: pointer; color: #334155; }
+table.cand button:hover { border-color: var(--acc); color: var(--acc); }
+table.cand td .lay { color: var(--muted); font-size: 10.5px; margin-left: 3px; }
+.qu-note { margin-top: 7px; font-size: 11.5px; color: var(--muted);
+           line-height: 1.65; }
+.qu-note b { color: #334155; }
+.cand-wrap { max-height: 320px; overflow: auto; }
+.explore-note { font-size: 11.5px; color: #374151; margin-top: 8px; line-height: 1.6; }
+
+/* ---------- results ---------- */
+#results { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.chart-card { position: relative; }
+.tabs { position: absolute; top: 10px; right: 14px; display: flex; gap: 4px; }
+.tabs button {
+  padding: 3px 12px; font-size: 12px; border: 1px solid var(--line);
+  background: #f9fafb; border-radius: 6px; cursor: pointer; color: #4b5563;
+}
+.tabs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.chart-wrap { height: 400px; position: relative; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+#tip {
+  position: absolute; pointer-events: none; display: none; z-index: 5;
+  background: rgba(17, 24, 39, .92); color: #f9fafb; font-size: 11.5px;
+  padding: 5px 9px; border-radius: 6px; white-space: nowrap; line-height: 1.55;
+}
+.cmp-fold { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }.cmp-fold > summary { cursor: pointer; font-size: 12px; color: #475569; user-select: none; list-style: none; display: flex; align-items: center; gap: 6px; }.cmp-fold > summary::-webkit-details-marker { display: none; }.cmp-fold > summary::before { content: '\25b8'; font-size: 10px; color: #94a3b8; transition: transform .12s; }.cmp-fold[open] > summary::before { transform: rotate(90deg); }.cmp-fold > summary:hover { color: var(--acc); }.cmp-foldin { padding-top: 8px; }.matrix-card { overflow-x: auto; }
+.matrix-card h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.mtx { border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mtx th, .mtx td {
+  border: 1px solid #eef0f3; padding: 3px 8px; text-align: right; min-width: 52px;
+}
+.mtx th { background: #f8fafc; color: #475569; font-weight: 600; text-align: center; }
+.mtx td { color: #111827; }
+.mini-note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.portcaps { font-size: 11.5px; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; display: inline-block; }
+
+/* ---------- HFSS closed-loop card ---------- */
+.hfss-stat { font-size: 11.5px; color: var(--muted); background: #f8fafc;
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px;
+  margin-bottom: 8px; }
+.hfss-stat.ok { color: #065f46; background: #ecfdf5; border-color: #a7f3d0; padding-left: 24px; position: relative; }
+.hfss-stat.ok::before { content: "●"; position: absolute; left: 9px; color: #059669; }
+.hfss-stat.err { color: #991b1b; background: #fef2f2; border-color: #fecaca; padding-left: 24px; position: relative; }
+.hfss-stat.err::before { content: "●"; position: absolute; left: 9px; color: #dc2626; }
+.hfss-vars { max-height: 190px; overflow: auto; border: 1px solid var(--line);
+  border-radius: 6px; padding: 3px 7px; background: #fcfcfd; }
+.hfss-vrow { display: flex; align-items: center; gap: 7px; font-size: 11.5px;
+  padding: 2px 0; border-bottom: 1px dotted #eef0f3; }
+.hfss-vrow:last-child { border-bottom: none; }
+.hfss-vrow .vn { font-family: ui-monospace, Consolas, monospace; min-width: 52px;
+  color: #111827; font-weight: 600; }
+.hfss-vrow .vv { color: var(--muted); min-width: 52px; text-align: right;
+  font-variant-numeric: tabular-nums; }
+.hfss-vrow select { font-size: 11px; padding: 1px 4px; border-radius: 4px;
+  border: 1px solid var(--line); background: #fff; color: #334155; }
+.hfss-log-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px;
+  font-variant-numeric: tabular-nums; }
+.hfss-log-tbl th, .hfss-log-tbl td { border-bottom: 1px solid #eef0f3;
+  padding: 2px 5px; text-align: right; }
+.hfss-log-tbl th:first-child, .hfss-log-tbl td:first-child { text-align: left; }
+.hfss-log-tbl th { background: #f8fafc; color: #475569; }
+/* matrix-domain report: green = within 1 MHz of the target entry, red = more
+   than 10 MHz off, i.e. still the dominant error */
+.hfss-log-tbl tr.ok td { background: #ecfdf5; }
+.hfss-log-tbl tr.bad td { background: #fef2f2; }
+/* ---------- step navigation (1 synthesis / 2 HFSS) ---------- */
+.stepbar { display: flex; gap: 6px; padding: 10px 12px 0; }
+[hidden] { display: none !important; }
+.stepbar button {
+  display: flex; align-items: baseline; gap: 7px; padding: 8px 16px;
+  font: inherit; font-size: 13px; font-weight: 600; color: #475569;
+  background: #fff; border: 1px solid var(--line); border-bottom: none;
+  border-radius: 9px 9px 0 0; cursor: pointer; }
+.stepbar button span { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.stepbar button.on { color: var(--acc-dark); box-shadow: inset 0 -3px 0 var(--acc); }
+/* ---------- role -> HFSS variable binding ---------- */
+.bind-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bind-tbl th { text-align: left; font-weight: 600; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .04em; color: #475569;
+  padding: 5px 6px; background: #f8fafc; border-bottom: 1px solid #eef0f3; }
+.bind-tbl td { padding: 3px 6px; border-bottom: 1px solid #f1f3f6; vertical-align: middle; }
+.bind-tbl select { padding: 2px 5px; font-size: 11.5px; }
+.bind-tbl input.lim { width: 74px; padding: 2px 5px; font-size: 11.5px; }
+.bind-tbl input.lim2 { width: 60px; padding: 2px 4px; font-size: 11.5px; }
+/* 首步值 / 探测步长 / 位移上限 / 下限~上限 */
+.bind-tbl th:nth-child(4), .bind-tbl td:nth-child(4),
+.bind-tbl th:nth-child(5), .bind-tbl td:nth-child(5),
+.bind-tbl th:nth-child(6), .bind-tbl td:nth-child(6) { width: 80px; }
+.bind-tbl th:nth-child(7), .bind-tbl td:nth-child(7) { width: 150px; }
+/* 首步值 has its own class on purpose: `readLimitInputs` sweeps `input.lim`,
+   and a 首步值 box caught by that sweep would be filed under limits[undefined]. */
+.bind-tbl input.fs { width: 74px; padding: 2px 5px; font-size: 11.5px;
+  background: #fffbeb; }
+.bind-tbl th:first-child, .bind-tbl td:first-child { width: 34px; }
+.bind-tbl td.ctr { text-align: center; }
+.bind-tbl input.en { width: 14px; height: 14px; cursor: pointer; vertical-align: middle; }
+.bind-tbl .mono { font-family: ui-monospace, Consolas, monospace; }
+.bind-tbl .val { color: var(--muted); }
+.bind-k { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.bind-k.res  { background: #e0f2fe; color: #075985; }
+.bind-k.coup { background: #fef3c7; color: #92400e; }
+.bind-k.tap  { background: #dcfce7; color: #166534; }
+.locked-row { display: flex; justify-content: space-between; gap: 8px;
+  font-size: 12px; padding: 3px 0; border-bottom: 1px dotted #eef0f3; }
+.locked-row:last-child { border-bottom: none; }
+.locked-row b { font-weight: 600; }
+.chk { font-size: 11.5px; color: #374151; display: flex; align-items: center; gap: 4px;
+  padding-bottom: 3px; cursor: pointer; }
+.spark { display: inline-block; vertical-align: middle; }
+/* ---------- extraction: S-curve compare + ideal/fitted matrices --------- */
+.cmp-wrap { height: 400px; position: relative; }
+.cmp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px;
+  color: #374151; padding: 2px 2px 8px; }
+.cmp-legend i { display: inline-block; width: 18px; height: 0; margin-right: 5px;
+  vertical-align: middle; border-top-width: 2px; border-top-style: solid; }
+.cmp-mats { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px; }
+.cmp-mat h4 { margin: 0 0 6px; font-size: 12px; color: #475569; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: baseline; }
+.cmp-mat h4 span { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.cmp-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+.cmp-verdict { font-size: 12px; padding: 6px 10px; border-radius: 6px;
+  margin-bottom: 10px; line-height: 1.6; }
+.cmp-verdict.ok  { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.cmp-verdict.bad { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding-left: 28px; position: relative; }
+.cmp-verdict.bad::before { content: "⚠"; position: absolute; left: 10px; top: 6px; font-size: 13px; }
+.cmp-verdict.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding-left: 28px; position: relative; }
+.cmp-verdict.err::before { content: "✕"; position: absolute; left: 11px; top: 6px; font-size: 13px; }
+.cmp-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px;
+  font-variant-numeric: tabular-nums; }
+.cmp-tbl th { text-align: right; font-weight: 600; font-size: 10.5px;
+  color: #475569; background: #f8fafc; padding: 3px 6px; text-transform: uppercase;
+  letter-spacing: .04em; }
+.cmp-tbl th:first-child, .cmp-tbl td:first-child { text-align: left; }
+.cmp-tbl td { padding: 2px 6px; border-bottom: 1px solid #f1f3f6; text-align: right; }
+.cmp-tbl tr.hot td { background: #fef2f2; }
+.cmp-tbl tr.hot td:first-child { font-weight: 600; }
+.cmp-tbl .pos { color: #b91c1c; }
+.cmp-tbl .neg { color: #1d4ed8; }
+.cmp-tbl .zero { color: var(--muted); }
+.cmp-qu { font-size: 11px; color: #334155; margin-top: 6px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Filter Studio <span class="beta">综合</span></h1>
+  <span class="sub">广义 Chebyshev 原型 → N+2 耦合矩阵 · 有限传输零点（零点级耦合定义，可直接拖动）</span>
+  <div class="mode-toggle" id="mode-toggle">
+    <button data-mode="filter" class="on">单滤波器</button>
+    <button data-mode="diplexer">双工器</button>
+  </div>
+</header>
+<div id="banner"></div>
+<div class="stepbar" id="stepbar">
+  <button data-page="synth" class="on">① 综合设计<span>原型 → 耦合矩阵</span></button>
+  <button data-page="hfss">② HFSS 闭环调试<span>选工程 → 绑定变量 → 迭代</span></button>
+</div>
+<main id="page-synth">
+  <aside>
+    <section class="card">
+      <h3>项目</h3>
+      <div class="proj-row">
+        <input id="proj-name" placeholder="项目名称" list="proj-names">
+        <datalist id="proj-names"></datalist>
+        <button class="btn-sm" id="proj-save">保存</button>
+      </div>
+      <div class="proj-row">
+        <select id="proj-list"><option value="">载入已保存的项目…</option></select>
+        <button class="btn-sm" id="proj-load">载入</button>
+        <button class="btn-sm danger" id="proj-del">删除</button>
+      </div>
+      <div class="proj-note" id="proj-note"></div>
+    </section>
+    <div id="panel-filter">
+    <section class="card">
+      <h3>原型参数</h3>
+      <div class="fld"><label>阶数 N</label><input id="order" type="number" min="2" max="12" step="1" value="5"></div>
+      <div class="fld"><label>回波损耗 RL</label><input id="rl" type="number" min="5" max="45" step="0.5" value="22"><span class="unit">dB</span></div>
+      <div class="edge-row">
+        <div><div class="cap">f₁ 下边频</div><input id="f1" type="number" min="0.001" step="1" value="2000"></div>
+        <div><div class="cap">f₂ 上边频</div><input id="f2" type="number" min="0.001" step="1" value="2300"></div>
+      </div>
+      <div class="cap" style="font-size:11px; color:var(--muted)">带宽外扩 Δ（可负，如 −1 / +1，补偿零点导致的带边内缩）</div>
+      <div class="edge-row">
+        <div><div class="cap">Δf₁</div><input id="df1" type="number" step="0.5" value="0" placeholder="-1"></div>
+        <div><div class="cap">Δf₂</div><input id="df2" type="number" step="0.5" value="0" placeholder="+1"></div>
+      </div>
+      <div class="fld"><label>显示范围</label><input id="span" type="number" min="0.5" max="40" step="0.5" value="4"><span class="unit">×BW</span></div>
+      <div class="edge-note" id="band-note">MHz</div>
+    </section>
+    <section class="card">
+      <h3>有限传输零点</h3>
+      <div class="hint">频率单位 MHz，须在通带外。i / j = 产生该零点的耦合节点
+        （如 1、3 即 <b>1-3 CT</b>；1、3 与 1、4 组成 <b>CQ</b>；S / L = 源 / 负载），
+        留空 = 自动折叠拓扑。图中 ▼ 可拖动。</div>
+      <div class="zero-hdr"><span>零点频率 MHz</span><span>i</span><span>j</span><span></span></div>
+      <div id="zeros"></div>
+      <div style="display:flex; gap:10px; align-items:center; margin-top:4px">
+        <button class="btn-sm" id="add-zero">+ 添加</button>
+        <label style="font-size:12px; color:#374151"><input type="checkbox" id="sym"> 成对 ±（拖动同步）</label>
+      </div>
+    </section>
+    <section class="card">
+      <h3>带外抑制指标 · 插损</h3>
+      <div class="hint">在通带外指定所需抑制（起止相同 = 单点频率）。阶数与零点个数
+        不变时，可自动移动零点使其刚好满足要求，令给定 Q<sub>u</sub> 下的通带插损最小。</div>
+      <div class="spec-hdr"><span>起 MHz</span><span>止 MHz</span><span>dB</span><span></span></div>
+      <div id="specs"></div>
+      <div style="display:flex; gap:8px; align-items:center; margin:2px 0 9px; flex-wrap:wrap">
+        <button class="btn-sm" id="add-spec">+ 添加指标</button>
+        <label style="font-size:11.5px; color:#374151"><input type="checkbox" id="show-loss"> 图上显示损耗</label>
+      </div>
+      <div class="fld"><label>无载 Q<sub>u</sub></label><input id="qu" type="number" min="10" step="10" value="1000"></div>
+      <div class="hint" style="margin:0 0 8px">插损 ∝ 1/FBW：优化时允许把设计频带向外展宽（默认
+        10% BW / 侧），这是降插损最便宜的手段。固定的抑制频率在 Ω 域被拉近通带，
+        所以展多少由指标拉住。</div>
+      <div class="fld"><label>优化目标</label>
+        <select id="il-mode">
+          <option value="max">通带最差插损</option>
+          <option value="centre">中心插损</option>
+          <option value="mean">通带平均插损</option>
+        </select>
+      </div>
+      <button id="optimize">⚡ 移动零点 + 展宽（当前 N 与零点数）</button>
+      <div class="metrics" id="metrics"></div>
+      <div class="explore-box">
+        <div class="explore-hint">扫描 <b>N−1 / N / N+1</b> 三个阶数，每个阶数再试
+          <b>当前零点数−1 / 当前 / +1</b> 三种零点个数（共 9 个方案），按体积不变
+          折算 Q<sub>u</sub>（Q(N′) = Q·N/N′），给出插损最优的候选方案。
+          零点越多，抑制达标后残余的“带边浪费”越小，同阶插损往往越低（代价是耦合拓扑变成 CT/CQ）；扫描会把每种都算到收敛。</div>
+        <div class="proj-row">
+          <button class="btn-sm" id="explore">🔍 扫描方案（9 个）</button>
+        </div>
+      </div>
+    </section>
+    <button id="run">综合 ▶</button>
+    </div><!-- /panel-filter -->
+    <div id="panel-diplexer" style="display:none">
+      <section class="card">
+        <h3>通道 1（Tx）</h3>
+        <div class="fld"><label>阶数 N</label><input id="d1-order" type="number" min="2" max="12" step="1" value="5"></div>
+        <div class="fld"><label>回波损耗 RL</label><input id="d1-rl" type="number" min="5" max="45" step="0.5" value="22"><span class="unit">dB</span></div>
+        <div class="edge-row">
+          <div><div class="cap">f₁ 下边频</div><input id="d1-f1" type="number" min="0.001" step="1" value="2000"></div>
+          <div><div class="cap">f₂ 上边频</div><input id="d1-f2" type="number" min="0.001" step="1" value="2150"></div>
+        </div>
+        <div class="cap" style="font-size:11px; color:var(--muted)">有限传输零点（MHz，须在通带外，图中 ▼ 可拖动；放在靠保护带一侧提升隔离）。i / j = 产生该零点的耦合节点（如 1、3 即 1-3 CT；1、3 与 1、4 组成 CQ；S / L = 源 / 负载），留空 = 自动折叠到 folded 拓扑</div>
+        <div class="zero-hdr"><span>零点频率 MHz</span><span>i</span><span>j</span><span></span></div>
+        <div id="dz1"></div>
+        <div style="margin-top:4px"><button class="btn-sm" id="d1-add-zero">+ 添加</button></div>
+      </section>
+      <section class="card">
+        <h3>通道 2（Rx）</h3>
+        <div class="fld"><label>阶数 N</label><input id="d2-order" type="number" min="2" max="12" step="1" value="5"></div>
+        <div class="fld"><label>回波损耗 RL</label><input id="d2-rl" type="number" min="5" max="45" step="0.5" value="22"><span class="unit">dB</span></div>
+        <div class="edge-row">
+          <div><div class="cap">f₁ 下边频</div><input id="d2-f1" type="number" min="0.001" step="1" value="2300"></div>
+          <div><div class="cap">f₂ 上边频</div><input id="d2-f2" type="number" min="0.001" step="1" value="2450"></div>
+        </div>
+        <div class="cap" style="font-size:11px; color:var(--muted)">有限传输零点（MHz，须在通带外，图中 ▼ 可拖动；放在靠保护带一侧提升隔离）。i / j = 产生该零点的耦合节点（如 1、3 即 1-3 CT；1、3 与 1、4 组成 CQ；S / L = 源 / 负载），留空 = 自动折叠到 folded 拓扑</div>
+        <div class="zero-hdr"><span>零点频率 MHz</span><span>i</span><span>j</span><span></span></div>
+        <div id="dz2"></div>
+        <div style="margin-top:4px"><button class="btn-sm" id="d2-add-zero">+ 添加</button></div>
+      </section>
+      <section class="card">
+        <h3>双工器</h3>
+        <div class="fld"><label>拓扑</label>
+          <select id="d-topology">
+            <option value="parallel">并联结（理想结）</option>
+            <option value="common_cavity">公共腔（星形结，Zhao&amp;Wu 2016）</option>
+          </select>
+        </div>
+        <div class="fld"><label>无载 Q<sub>u</sub></label><input id="d-qu" type="number" min="10" step="10" value="1000"></div>
+        <div class="fld"><label>显示范围</label><input id="d-span" type="number" min="0.5" max="40" step="0.5" value="6"><span class="unit">×最宽BW</span></div>
+        <label style="font-size:11.5px; color:#374151"><input type="checkbox" id="d-show-loss"> 图上显示损耗</label>
+        <div class="hint" style="margin-top:8px">综合 = 两通道各自 Chebyshev/广义 Chebyshev + 结联合匹配
+          （拖动零点时为实时多项式预览，松开鼠标后自动跑完整结匹配）。
+          公共腔 = 公共端接一个公共谐振节点再分两路（Zhao &amp; Wu 2016 / Cameron
+          §18.5 模型，匹配由公共腔 4 个自由度承担，<b>无 T1↔R1 直接耦合</b>）；
+          并联结 = 理想结直接并联，其结匹配需借用两通道首腔间的直接耦合
+          （T1↔R1，物理上对应结区近距耦合）作为额外自由度——不希望出现该项
+          时请选公共腔拓扑。</div>
+      </section>
+      <button id="run-diplexer">综合 ▶</button>
+    </div><!-- /panel-diplexer -->
+  </aside>
+
+  <section id="results">
+    <section class="card chart-card">
+      <div class="tabs">
+        <button data-tab="sp" class="on">S 参数</button>
+        <button data-tab="gd">群时延</button>
+      </div>
+      <div class="chart-wrap"><canvas id="chart"></canvas><div id="tip"></div></div>
+    </section>
+    <section class="card" id="explore-card">
+      <h3>方案对比 <span><button class="btn-sm" id="explore-close">关闭</button></span></h3>
+      <div class="cand-wrap"><table class="cand" id="cand"></table></div>
+      <div class="explore-note" id="cand-note"></div>
+    </section>
+    <section class="card matrix-card">
+      <h3>耦合矩阵 M <span><button class="btn-sm" id="csv">下载 CSV</button></span></h3>
+      <div id="matrix"></div>
+    </section>
+  </section>
+</main>
+
+<main id="page-hfss" hidden>
+  <aside>
+    <section class="card">
+      <h3>已锁定的设计（步骤 ①）</h3>
+      <div id="locked-info"><div class="none">还没有综合结果，请先回到步骤 ① 综合一次。</div></div>
+      <div class="hint" style="margin:6px 0 0">步骤 ① 综合完成后即锁定为调试目标；
+        步骤 ② 不会改动它，只把 HFSS 模型往这个响应上收敛。</div>
+      <div class="edge-row" style="margin-top:4px">
+        <button class="btn-sm" id="locked-back" style="flex:1">回到步骤 ① 修改</button>
+      </div>
+    </section>
+    <section class="card">
+      <h3>HFSS 工程</h3>
+      <div class="hint">指定要仿真的 <b>.aedt</b> 工程与 design。你有多个项目，
+        所以这里必须明确选一个——软件只读写<b>这个工程</b>里的设计变量。</div>
+      <div class="cap">工程 .aedt 路径</div>
+      <input id="hfss-project" type="text" placeholder="C:/.../Project1.aedt">
+      <div id="hfss-pickwrap" style="display:none; margin-top:6px">
+        <div class="cap">检测到的工程</div>
+        <select id="hfss-projlist"></select>
+      </div>
+      <div class="edge-row" style="margin-top:6px">
+        <button class="btn-sm" id="hfss-pick" style="flex:1">从运行的 AEDT 选取</button>
+        <button class="btn-sm" id="hfss-scan" style="flex:1">扫描本机工程</button>
+      </div>
+      <div class="edge-row" style="margin-top:6px">
+        <div style="flex:1"><div class="cap">Design</div><input id="hfss-design" type="text" placeholder="HFSSDesign1"></div>
+        <div style="flex:1"><div class="cap">Solution</div><input id="hfss-solution" type="text" placeholder="Setup1 : Sweep"></div>
+      </div>
+      <div class="edge-row" style="margin-top:6px">
+        <button class="btn-sm" id="hfss-connect" style="flex:1">连接并读取变量</button>
+        <button class="btn-sm" id="hfss-disconnect" style="flex:0 0 96px"
+          title="释放 AEDT 会话并解除工程占用（软件自己启动的会话会被关闭）">断开连接</button>
+      </div>
+      <div id="hfss-status" class="hfss-stat" style="margin-top:6px">未连接</div>
+    </section>
+    <section class="card">
+      <h3>工程变量</h3>
+      <div class="cap" style="margin-bottom:4px">该 design 的设计变量（只读展示）</div>
+      <div id="hfss-varwrap" class="hfss-vars"><div class="none">连接后显示。</div></div>
+      <div id="hfss-varcount" class="proj-note"></div>
+    </section>
+  </aside>
+  <section id="hfss-results">
+    <section class="card" id="extract-card">
+      <h3>耦合矩阵提取（VFSp / MVF）</h3>
+      <div class="hint" style="margin-top:4px">
+        论文《高阶S21拟合策略在耦合矩阵提取方法中的运用》（谢晗宇等, 西电学报 2024）
+        官方 MATLAB 源码的 Python 移植。s2p 为 HFSS 导出的双端口 Touchstone。
+      </div>
+      <div class="row" style="margin-top:8px; flex-wrap:wrap; gap:8px; align-items:flex-end">
+        <div style="flex:1 1 260px"><div class="cap">s2p 文件路径</div>
+          <input id="ex-path" type="text" placeholder="如 C:/Users/arisp/Downloads/Project1.s2p"></div>
+        <div style="flex:0 0 150px"><div class="cap"
+             title="VFSp：S 参数矢量拟合定位零点 + 高阶S21策略（论文方法）；VFSp_R1：R1 改进纹波系数（加权，更适合高阶）；MVF：Y 参数模型基矢量拟合（Zhao &amp; Wu 2016）；Cauchy：确定性单次 SVD 求解。">提取方法</div>
+          <select id="ex-method">
+            <option value="vfsp" selected>VFSp（论文方法）</option>
+            <option value="vfsp_r1">VFSp_R1（改进纹波）</option>
+            <option value="mvf">MVF（Y 参数矢量拟合）</option>
+            <option value="cauchy">Cauchy（确定性备选）</option>
+            <option value="afvc">AFVC 极点耦合（Mul 2021）</option>
+            <option value="dzsp">DZSP 谐振耦合（Sandhu 2024）</option>
+          </select></div>
+        <div id="ex-fvc-wrap" hidden style="flex:0 0 160px">
+          <div class="cap"
+               title="哪些耦合是频变（谐振/电容）的：填谐振器对如 3-5，多条用逗号分隔（如 3-5,2-5）。AFVC 拟合 M(Ω)=M0+Md·Ω+Mp/(Ω−Ωr)；DZSP 拟合桥 T 形网络形状 M(Ω)=M0+K(Ω²+Ωz²)/(Ω−Ωr)，零点锚定在实测传输零点。">频变耦合位置</div>
+          <input id="ex-fvc" type="text" placeholder="如 3-5 / 3-5,2-5">
+        </div>
+        <div id="ex-pole-wrap" hidden style="flex:0 0 130px">
+          <div class="cap"
+               title="谐振位置的初始猜测（低通 Ω，负值=通带下方）。留空默认 -2.5。拟合会自动精修该位置。">谐振 Ωr 初值</div>
+          <input id="ex-pole" type="number" step="0.5" placeholder="-2.5">
+        </div>
+        <div style="flex:0 0 130px"><div class="cap"
+             title="拟合频率范围（低通 Ω 平面），论文默认 ±3.5。自定义时填上下界；ASM 闭环将复用同一窗口。">拟合频率范围</div>
+          <select id="ex-winmode">
+            <option value="paper" selected>论文默认 ±3.5</option>
+            <option value="custom">自定义（shift）</option>
+          </select></div>
+        <div id="ex-win-custom" hidden style="flex:0 0 170px">
+          <div class="cap">Ω 下界 / 上界</div>
+          <div style="display:flex; gap:4px">
+            <input id="ex-w1" type="number" value="-3.5" step="0.5" style="width:80px">
+            <input id="ex-w2" type="number" value="3.5" step="0.5" style="width:80px">
+          </div>
+        </div>
+        <label style="flex:0 0 auto; display:flex; align-items:center; gap:4px">
+          <input id="ex-deembed" type="checkbox" checked> 端口相位去嵌入</label>
+        <button class="btn-sm" id="ex-run">提取</button>
+      </div>
+      <div id="ex-result" style="margin-top:10px"></div>
+      <div id="ex-chart-wrap" class="chart-wrap" hidden
+           style="height:400px; margin-top:10px">
+        <canvas id="ex-chart"></canvas></div>
+    </section>
+    <section class="card" id="bind-card">
+      <h3>变量绑定 <span>
+        <button class="btn-sm" id="bind-auto">自动匹配</button>
+        <button class="btn-sm" id="bind-fill">按 ± 值批量填上下限</button>
+        <button class="btn-sm" id="bind-recommend">推荐步长</button>
+        <button class="btn-sm" id="bind-save">保存绑定</button></span></h3>
+      <div class="hint">勾 = 参与迭代，不勾 = 锁住该几何。各列含义见列标题 hover。</div>
+      <div class="edge-row" style="margin-top:2px; margin-bottom:6px">
+        <div style="flex:0 0 128px"><div class="cap">上下限对称值 ± mm</div>
+          <input id="bind-delta" type="number" step="0.1" value="0.5"></div>
+        <div style="flex:0 0 150px"><div class="cap">步长默认值 mm</div>
+          <input id="hfss-h" type="number" step="0.02" min="0" value="0.1"></div>
+        <div style="flex:1;font-size:11.5px;color:var(--muted);align-self:center">
+          「按 ± 值批量填」以每行的<b>首步值</b>为中心填上下限；
+          「推荐步长」按可用范围的 1/4 推一个<b>探测</b>步长
+          （耦合窗值很小 ~0.1 mm，探测步长要够大才测得准）。</div>
+      </div>
+      <div class="edge-row" style="margin-top:4px; margin-bottom:6px">
+        <div style="flex:0 0 96px"><div class="cap">批量值 mm</div>
+          <input id="bind-step-val" type="number" step="0.01" min="0" value="0.05"></div>
+        <div style="flex:0 0 118px"><div class="cap">填到哪一列</div>
+          <select id="bind-step-field">
+            <option value="step" selected>探测步长</option>
+            <option value="cap">位移上限</option>
+          </select></div>
+        <div style="flex:0 0 126px"><div class="cap">作用范围</div>
+          <select id="bind-step-scope">
+            <option value="all">全部已绑定</option>
+            <option value="res">仅谐振器</option>
+            <option value="coup">仅耦合窗</option>
+            <option value="tap">仅抽头 / 端口</option>
+          </select></div>
+        <div style="flex:0 0 auto;display:flex;align-items:flex-end;gap:4px">
+          <button class="btn-sm" id="bind-step-set">批量填入</button>
+          <button class="btn-sm danger" id="bind-step-clear">清空（自动）</button>
+        </div>
+        <div style="flex:1;font-size:11.5px;color:var(--muted);align-self:center">
+          三族变量的合适步长差一个量级（腔 ~0.05、耦合窗 ~0.02、抽头 ~0.05 mm），
+          所以<b>按族批量设</b>比整表一个值更常用。
+          「位移上限」同样可批量：<b>留空＝不限</b>，填了就是每轮最多走多远。
+          两者<b>必须分开</b>——探测步长只用于测灵敏度。</div>
+      </div>
+      <div id="bind-wrap"><div class="none">连接 HFSS 后在这里绑定变量。</div></div>
+      <div id="bind-note" class="proj-note"></div>
+    </section>
+    <section class="card" id="hfss-card">
+      <h3>空间映射闭环（ASM） <span><button class="btn-sm" id="hfss-vars">重新读取变量</button></span></h3>
+      <div class="hint" style="margin-top:6px">
+        ASM 闭环依赖矩阵提取，已随拟合链一并移除（v3），待新引擎就绪后重建。
+      </div>
+    </section>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = { result: null, tab: "sp", hover: null, geom: null,
+               zerosF: [], pairs: [], specs: [], drag: null, tzPx: [],
+               optMsg: "", optOk: true, mode: "filter",
+               dz: [[], []],         // per-channel diplexer zeros (MHz)
+               dp: [[], []] };       // per-channel zero node pairs [{i,j}]
+
+/* ------------------------------------------------ helpers */
+const esc = s => String(s).replace(/[&<>"]/g,
+  c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function setup(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(10, r.width), h = Math.max(10, r.height);
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [ctx, w, h];
+}
+function niceTicks(a, b, n) {
+  n = n || 8;
+  const span = b - a;
+  if (!(span > 0)) return { ticks: [], step: 1 };
+  const step0 = span / n;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const norm = step0 / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+  const out = [];
+  for (let t = Math.ceil(a / step - 1e-9) * step; t <= b + step * 1e-9; t += step)
+    out.push(Math.abs(t) < step * 1e-9 ? 0 : t);
+  return { ticks: out, step };
+}
+const fmtTick = (v, step) => {
+  const dec = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+  return v.toFixed(dec);
+};
+const lbl = (k, n2) => k === 0 ? "S" : (k === n2 - 1 ? "L" : String(k));
+
+/* ------------------------------------------------ band params + Omega mapping */
+function bandParams() {
+  const f1 = (+$("f1").value) * 1e6, f2 = (+$("f2").value) * 1e6;
+  const df1 = (+($("df1").value || 0)) * 1e6, df2 = (+($("df2").value || 0)) * 1e6;
+  const lo = f1 + df1, hi = f2 + df2;
+  const f0 = Math.sqrt(lo * hi), bw = hi - lo;
+  return { f0, bw, fbw: bw / f0 };
+}
+/* omega = (f/f0 - f0/f)/FBW; Omega=+1 <-> f_hi, -1 <-> f_lo (exact) */
+const fToOmega = (fHz, bp) => (fHz / bp.f0 - bp.f0 / fHz) / bp.fbw;
+const omegaToF = (om, bp) => {
+  const x = om * bp.fbw / 2;
+  return bp.f0 * (x + Math.sqrt(x * x + 1));
+};
+
+/* ------------------------------------------------ API request body */
+function buildBody(fast) {
+  const bp = bandParams();
+  if (!isFinite(bp.f0) || !isFinite(bp.fbw) || !(bp.fbw > 0)) {
+    showBanner("err", "通带边频无效：请检查 f₁ / f₂ 及外扩量");
+    return null;
+  }
+  const zeros = [], pairs = [];
+  for (let k = 0; k < state.zerosF.length; k++) {
+    const fM = +state.zerosF[k];
+    if (!isFinite(fM)) { showBanner("err", "第 " + (k + 1) + " 个零点的频率无效"); return null; }
+    const om = fToOmega(fM * 1e6, bp);
+    if (Math.abs(om) <= 1.0) {
+      showBanner("err", "第 " + (k + 1) + " 个零点 " + fM + " MHz 在通带内：必须低于 f₁ 或高于 f₂（含外扩）");
+      return null;
+    }
+    zeros.push(+om.toFixed(6));
+    const pr = state.pairs[k] || { i: "", j: "" };
+    const fi = String(pr.i || "").trim(), fj = String(pr.j || "").trim();
+    if (fi || fj) {
+      if (!fi || !fj) {
+        showBanner("err", "第 " + (k + 1) + " 个零点的耦合节点 i、j 需成对填写（或都留空）");
+        return null;
+      }
+      pairs.push([fi, fj]);
+    } else {
+      pairs.push(null);
+    }
+  }
+  const specs = [];
+  for (let k = 0; k < state.specs.length; k++) {
+    const sp = state.specs[k];
+    const a = parseFloat(sp.f1), b = parseFloat(sp.f2);
+    const db = parseFloat(sp.db);
+    if (!isFinite(a) || a <= 0) {
+      showBanner("err", "第 " + (k + 1) + " 条带外抑制指标：请填写正的起始频率（MHz）");
+      return null;
+    }
+    if (!isFinite(db) || db <= 0) {
+      showBanner("err", "第 " + (k + 1) + " 条带外抑制指标：请填写抑制要求（dB）");
+      return null;
+    }
+    /* "stop" box: blank or 0 means single-point spec at the start frequency */
+    const hi = (isFinite(b) && b > 0) ? b : a;
+    if (hi < a) { showBanner("err", "第 " + (k + 1) + " 条指标：终止频率小于起始频率"); return null; }
+    specs.push({ f1_mhz: a, f2_mhz: hi, db });
+  }
+  return {
+    order: +$("order").value, rl_db: +$("rl").value,
+    zeros, pairs, specs,
+    qu: +($("qu").value || 0),
+    widen_pct: 10,                 // 展宽上限隐藏为默认值：10% BW / 侧
+    f1: (+$("f1").value) * 1e6, f2: (+$("f2").value) * 1e6,
+    df1: (+($("df1").value || 0)) * 1e6, df2: (+($("df2").value || 0)) * 1e6,
+    // dense sweep for the final curve (a coarse one steps over the stopband
+    // dips); the drag preview stays lighter to keep dragging smooth
+    span_bw: +$("span").value, points: fast ? 801 : 1601,
+    fast: !!fast
+  };
+}
+
+/* keepMsg: preserve the optimizer result note (optimizeZeros re-runs to
+   refresh the chart/matrix and must not wipe its own message) */
+async function run(keepMsg) {
+  if (state.mode === "diplexer") return runDiplexer(keepMsg);
+  if (!keepMsg) state.optMsg = "";
+  $("run").disabled = true;
+  try {
+    const body = buildBody(false);
+    if (!body) return;
+    const j = await postJson("/api/synthesize", body);
+    if (!j.ok) { showBanner("err", j.error || "未知错误"); return; }
+    state.result = j; state.hover = null; state.tzPx = [];
+    if (j.warnings && j.warnings.length) showBanner("warn", j.warnings.join("<br>"));
+    // successful synthesis with no warnings: leave the stacked banner alone
+    // (other stages may still have info up there). showBanner manages the
+    // stack; we don't clear it from here.
+    updateBandNote(j);
+    drawChart(); renderMatrix(); updateMetrics(j);
+    saveDraft();                 // so a reload comes back to this state
+  } catch (e) {
+    showBanner("err", "请求失败: " + e.message);
+  } finally {
+    $("run").disabled = false;
+  }
+}
+
+/* fast preview while dragging: polynomial response only, curves replaced,
+   matrix/cards kept from the last full run */
+async function fastRun() {
+  if (state.mode === "diplexer") return fastRunDiplexer();
+  if (!state.result) return;
+  const body = buildBody(true);
+  if (!body) return;
+  try {
+    const j = await postJson("/api/synthesize", body);
+    if (!j.ok) return;                      // silent: full run reports errors
+    for (const k of ["freq_ghz", "s11_db", "s21_db", "tau_ns", "zeros",
+                     "zeros_f_ghz", "f0", "bw", "fbw", "f_lo", "f_hi",
+                     "f1", "f2", "df1", "df2", "order", "rl_db",
+                     "loss", "specs", "s21_lossy_db"])
+      state.result[k] = j[k];
+    drawChart(); updateMetrics(state.result);
+  } catch (e) { /* best effort */ }
+}
+
+/* ------------------------------------------------ diplexer mode */
+/* per-channel band params for Omega mapping (same convention as bandParams) */
+function dipChBp(k) {
+  const f1 = (+$("d" + k + "-f1").value) * 1e6;
+  const f2 = (+$("d" + k + "-f2").value) * 1e6;
+  const f0 = Math.sqrt(f1 * f2), bw = f2 - f1;
+  return { f0, bw, fbw: bw / f0, f1, f2 };
+}
+
+function buildDiplexerBody(fast) {
+  const chs = [];
+  for (const k of [1, 2]) {
+    const order = +$("d" + k + "-order").value;
+    const rl = +$("d" + k + "-rl").value;
+    const f1 = (+$("d" + k + "-f1").value) * 1e6;
+    const f2 = (+$("d" + k + "-f2").value) * 1e6;
+    const bp = dipChBp(k);
+    const zeros = [];
+    for (const fM of state.dz[k - 1]) {
+      if (!isFinite(fM)) {
+        showBanner("err", "通道 " + k + " 有零点频率无效");
+        return null;
+      }
+      const om = fToOmega(fM * 1e6, bp);
+      if (Math.abs(om) <= 1.0) {
+        showBanner("err", "通道 " + k + " 零点 " + fM
+          + " MHz 在通带内：必须低于 f₁ 或高于 f₂");
+        return null;
+      }
+      zeros.push(fM * 1e6);          // endpoint expects absolute Hz
+    }
+    const pairs = [];
+    for (let p = 0; p < state.dz[k - 1].length; p++) {
+      const pr = (state.dp[k - 1] || [])[p] || { i: "", j: "" };
+      const fi = String(pr.i || "").trim(), fj = String(pr.j || "").trim();
+      if (fi || fj) {
+        if (!fi || !fj) {
+          showBanner("err", "通道 " + k + " 第 " + (p + 1)
+            + " 个零点的耦合节点 i、j 需成对填写（或都留空）");
+          return null;
+        }
+        pairs.push([fi, fj]);
+      } else {
+        pairs.push(null);
+      }
+    }
+    chs.push({ order, rl_db: rl, f1, f2, zeros, pairs });
+  }
+  return {
+    kind: "diplexer",
+    topology: $("d-topology").value,
+    qu: +($("d-qu").value || 0),
+    span_bw: +$("d-span").value,
+    // fast preview keeps the drag smooth: coarse sweep + no junction match
+    points: fast ? 801 : 1601,
+    fast: !!fast,
+    show_loss: $("d-show-loss").checked,
+    channels: chs
+  };
+}
+
+// fine-synthesis sequencing: only the newest request may write results (a
+// drag / parameter change during the ~10 s refinement must not clobber it)
+let dipFineSeq = 0;
+
+async function runDiplexerFine(baseBody) {
+  const seq = ++dipFineSeq;
+  try {
+    const body = Object.assign({}, baseBody, { effort: "fine" });
+    const j = await postJson("/api/diplexer", body);
+    if (seq !== dipFineSeq || !j.ok) return;   // superseded / failed: keep draft
+    state.result = j; state.hover = null; state.tzPx = [];
+    drawChart(); renderMatrix(); updateMetrics(j);
+    saveDraft();
+    const rl = j.rl_worst_inband_db;
+    showBanner("ok", "精综合完成：带内最差回波 "
+      + (rl != null ? rl.toFixed(1) + " dB" : "—")
+      + "（LS+IRLS 最坏点优化，带边明显抬升）。可继续拖动零点，拖动预览沿用本矩阵。");
+  } catch (e) { /* draft result stays */ }
+}
+
+async function runDiplexer(keepMsg) {
+  const btn = $("run-diplexer");
+  btn.disabled = true;
+  try {
+    const body = buildDiplexerBody(false);
+    if (!body) return;
+    const j = await postJson("/api/diplexer", body);
+    if (!j.ok) { showBanner("err", j.error || "未知错误"); return; }
+    state.result = j; state.mode = "diplexer"; state.hover = null; state.tzPx = [];
+    drawChart(); renderMatrix(); updateMetrics(j);
+    saveDraft();
+    const topo = j.topology === "parallel" ? "并联结" : "公共腔";
+    const mt = j.matched ? "，结已匹配" : "，快速预览（结未匹配）";
+    const rl = j.rl_worst_inband_db;
+    showBanner("ok", "初步综合完成（" + topo + mt
+      + "）：带内最差回波 "
+      + (rl != null ? rl.toFixed(1) + " dB，" : "")
+      + "精综合运行中（约 10 s）…");
+    if (j.matched) runDiplexerFine(body);      // tier 3: the ~10 s refinement
+  } catch (e) {
+    showBanner("err", "请求失败: " + e.message);
+  } finally {
+    btn.disabled = false;   // re-enabled at draft: fine runs in background
+  }
+}
+
+/* drag preview for the diplexer: fast synthesis (no junction match),
+   curves/metrics refreshed, matrix kept from the last full run */
+async function fastRunDiplexer() {
+  if (!state.result) return;
+  const body = buildDiplexerBody(true);
+  if (!body) return;
+  if (state.result && state.result.cavity_fast)
+    body.cavity_fast = state.result.cavity_fast;   // reuse last cavity fit
+  try {
+    const j = await postJson("/api/diplexer", body);
+    if (!j.ok) return;                      // silent: full run reports errors
+    for (const k of ["freq_ghz", "s11_db", "s21_db", "s31_db", "s23_db",
+                     "s32_db", "bands", "channels", "worst_iso_db",
+                     "iso_in_passband_db", "matched"])
+      state.result[k] = j[k];
+    drawChart(); updateMetrics(state.result);
+  } catch (e) { /* best effort */ }
+}
+
+function setMode(m) {
+  state.mode = m;
+  $("panel-filter").style.display = m === "filter" ? "" : "none";
+  $("panel-diplexer").style.display = m === "diplexer" ? "" : "none";
+  document.querySelectorAll("#mode-toggle button").forEach(b =>
+    b.classList.toggle("on", b.dataset.mode === m));
+  const gdBtn = document.querySelectorAll('.tabs button[data-tab="gd"]')[0];
+  if (gdBtn) gdBtn.textContent = m === "diplexer" ? "隔离度" : "群时延";
+  state.tab = "sp";
+  if (state.result && (state.result.kind || "filter") === m) drawChart();
+}
+
+function drawDiplexer() {
+  const R = state.result; if (!R) return;
+  const [ctx, W, H] = setup($("chart"));
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 52, r: 14, t: 14, b: 32 };
+  const x0 = pad.l, x1 = W - pad.r, y0 = pad.t, y1 = H - pad.b;
+  const f = R.freq_ghz, fmin = f[0], fmax = f[f.length - 1];
+  const X = v => x0 + (v - fmin) / (fmax - fmin) * (x1 - x0);
+
+  let ymin, ymax, series;
+  if (state.tab === "sp") {
+    let lo = Math.min(Math.min(...R.s21_db), Math.min(...R.s31_db),
+                      Math.min(...R.s11_db));
+    lo = Math.max(Math.floor(lo / 10) * 10, -120);
+    lo = Math.min(lo, -40);
+    ymin = lo; ymax = 0;
+    series = [{ d: R.s21_db, c: "#dc2626", w: 1.8, n: "S21 Tx" },
+              { d: R.s31_db, c: "#059669", w: 1.8, n: "S31 Rx" },
+              { d: R.s11_db, c: "#2563eb", w: 1.2, n: "S11 公共" }];
+  } else {                                   // isolation tab
+    let lo = Math.min(...R.s23_db);
+    lo = Math.max(Math.floor(lo / 10) * 10, -120);
+    lo = Math.min(lo, -20);
+    ymin = lo; ymax = 0;
+    series = [{ d: R.s23_db, c: "#7c3aed", w: 1.8, n: "隔离度 S23" }];
+  }
+  const Y = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+
+  /* passband shading (both channels) */
+  ctx.fillStyle = "rgba(37,99,235,.05)";
+  for (const b of R.bands) {
+    const a = X(b.f_lo), c = X(b.f_hi);
+    ctx.fillRect(a, y0, c - a, y1 - y0);
+  }
+
+  /* grid + ticks */
+  const fx = niceTicks(fmin, fmax, 8);
+  ctx.strokeStyle = "#eceef1"; ctx.lineWidth = 1;
+  ctx.font = "11px system-ui"; ctx.fillStyle = "#6b7280";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of fx.ticks) {
+    const x = X(t);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(fmtTick(t, fx.step), x, y1 + 7);
+  }
+  const fy = niceTicks(ymin, ymax, 8);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of fy.ticks) {
+    const y = Y(t);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(fmtTick(t, fy.step), x0 - 7, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("频率 (GHz)", (x0 + x1) / 2, y1 + 21);
+  ctx.save();
+  ctx.translate(12, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = "middle";
+  ctx.fillText("dB", 0, 0);
+  ctx.restore();
+
+  /* axes frame */
+  ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+
+  /* curves */
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+    ctx.beginPath();
+    for (let i = 0; i < f.length; i++) {
+      const yv = Math.max(ymin, Math.min(ymax, s.d[i]));
+      const px = X(f[i]), py = Y(yv);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  /* legend */
+  ctx.font = "11.5px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  let lx = x0 + 12;
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+    ctx.beginPath(); ctx.moveTo(lx, y0 + 12); ctx.lineTo(lx + 20, y0 + 12); ctx.stroke();
+    ctx.fillStyle = "#374151";
+    ctx.fillText(s.n, lx + 25, y0 + 12);
+    lx += 25 + ctx.measureText(s.n).width + 14;
+  }
+
+  /* transmission zero markers (draggable), one set per channel */
+  state.tzPx = [];
+  const zc = ["#dc2626", "#059669"];           // channel 1 / 2 marker colours
+  ctx.font = "11px system-ui";
+  for (let k = 1; k <= 2; k++) {
+    const arr = state.dz[k - 1] || [];
+    for (let zi = 0; zi < arr.length; zi++) {
+      const zf = arr[zi] / 1000;               // MHz -> GHz
+      if (!(zf >= fmin && zf <= fmax)) continue;
+      const x = X(zf), ym = y0 + 6;
+      state.tzPx.push({ x, y: ym, ch: k, idx: zi });
+      const hot = state.drag && state.drag.ch === k && state.drag.idx === zi;
+      ctx.strokeStyle = hot ? "#111827" : zc[k - 1];
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = hot ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = hot ? "#111827" : zc[k - 1];
+      ctx.beginPath();
+      ctx.moveTo(x, ym); ctx.lineTo(x - 5, ym + 9); ctx.lineTo(x + 5, ym + 9);
+      ctx.closePath(); ctx.fill();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText((hot ? arr[zi].toFixed(1) : arr[zi].toFixed(0)) + " MHz", x, ym + 11);
+    }
+  }
+  if (state.tzPx.length) {
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    ctx.fillStyle = "#059669";
+    ctx.fillText("▼ 零点可拖动（红=通道1 绿=通道2）", lx + 8, y0 + 12);
+  }
+
+  /* hover crosshair */
+  state.geom = { x0, x1, y0, y1, fmin, fmax, Y, X };
+  if (state.hover != null) {
+    const i = state.hover;
+    const x = X(f[i]);
+    ctx.strokeStyle = "rgba(17,24,39,.4)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    for (const s of series) {
+      const yv = Math.max(ymin, Math.min(ymax, s.d[i]));
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(x, Y(yv), 3, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+}
+
+function updateBandNote(j) {
+  const mhz = v => (v / 1e6).toPrecision(6).replace(/\.?0+$/, "");
+  let s = "有效通带 " + mhz(j.f_lo) + " – " + mhz(j.f_hi) + " MHz";
+  s += "<br>f₀ = " + (j.f0 / 1e6).toFixed(2) + " · BW = " + (j.bw / 1e6).toFixed(2)
+     + " MHz · FBW = " + (j.fbw * 100).toPrecision(4) + "%";
+  $("band-note").innerHTML = s;
+}
+const _bStack = [];
+function _bRender() {
+  $("banner").innerHTML = _bStack.map(b =>
+    '<div class="banner-in ' + b.kind + '">' + b.html + "</div>").join("");
+}
+function showBanner(kind, html) {
+  // stacked, not overwrite: concurrent stages (extract -> dispersion diag)
+  // each push a line; errors stay until the next render, the
+  // informational ones fade out on their own.
+  const item = { kind, html };
+  _bStack.push(item);
+  while (_bStack.length > 3) _bStack.shift();
+  _bRender();
+  if (kind !== "err") {
+    setTimeout(() => {
+      const i = _bStack.indexOf(item);
+      if (i >= 0) { _bStack.splice(i, 1); _bRender(); }
+    }, 8000);
+  }
+}
+
+/* how much a design widened the band: "-lo/+hi MHz" */
+function fmtWiden(d) {
+  const w = d.widen_mhz || [0, 0];
+  if (!w[0] && !w[1]) return "—";
+  return (w[0] ? "−" + Math.abs(w[0]).toFixed(1) : "0")
+       + " / +" + Math.abs(w[1]).toFixed(1);
+}
+
+/* margins are small by construction (the optimizer stops just above the
+   requirement), so give them enough decimals to be readable */
+function fmtMg(m) {
+  if (m == null || !isFinite(m)) return "—";
+  const s = Math.abs(m) < 10 ? m.toFixed(2) : m.toFixed(1);
+  return (m > 0 ? "+" : "") + s;
+}
+
+/* insertion loss at the given Q_u + stopband-spec margins */
+function updateMetrics(R) {
+  const el = $("metrics");
+  if (!el) return;
+  if (!R) { el.innerHTML = ""; return; }
+  if (R.kind === "diplexer") { updateMetricsDiplexer(R); return; }
+  let s = "";
+  if (state.optMsg) {
+    s += '<div class="' + (state.optOk ? "ok" : "bad") + '">' + state.optMsg + "</div>";
+  }
+  if (R.loss) {
+    s += '<div class="il">插损 @Q<sub>u</sub>=' + R.loss.qu + "：中心 "
+       + R.loss.il_centre_db.toFixed(3) + " · 最差 <b>"
+       + R.loss.il_max_db.toFixed(3) + "</b> · 平均 "
+       + R.loss.il_mean_db.toFixed(3) + " dB</div>";
+  } else {
+    s += '<div class="none">填写无载 Q<sub>u</sub> 后显示插损</div>';
+  }
+  if (R.specs && R.specs.length) {
+    for (let k = 0; k < R.specs.length; k++) {
+      const sp = R.specs[k], st = state.specs[k] || {};
+      const a = parseFloat(st.f1), bv = parseFloat(st.f2);
+      const b = isFinite(bv) ? bv : a;
+      const rng = Math.abs(b - a) < 0.5 ? a.toFixed(0)
+                : a.toFixed(0) + "–" + b.toFixed(0);
+      s += '<div class="row">' + rng + " MHz ≥ " + sp.db.toFixed(0) + " dB → "
+         + '<span class="' + (sp.ok ? "ok" : "bad") + '">' + sp.achieved.toFixed(1)
+         + " dB</span> <span class='" + (sp.ok ? "ok" : "bad") + "'>"
+         + (sp.ok ? "✓ " + fmtMg(sp.margin) : "✗ " + fmtMg(sp.margin))
+         + "</span></div>";
+    }
+  } else {
+    s += '<div class="none">添加指标后可查看抑制余量并自动优化零点</div>';
+  }
+  el.innerHTML = s;
+}
+
+/* diplexer metrics: per-channel passband loss/return loss + isolation */
+function updateMetricsDiplexer(R) {
+  const el = $("metrics"); if (!el) return;
+  let s = '<div class="il">拓扑：'
+    + (R.topology === "parallel" ? "并联结（理想结）" : "公共腔")
+    + " · 3 端口（C 公共 / Tx / Rx）</div>";
+  R.channels.forEach((ch, k) => {
+    const st = ch.stats, name = k === 0 ? "通道 1 (Tx)" : "通道 2 (Rx)";
+    if (st) {
+      s += '<div class="row">' + name + " 中心 " + ch.center_ghz.toFixed(3)
+        + " GHz：插损 " + st.il_centre_db.toFixed(3) + " · 最差 "
+        + st.il_max_db.toFixed(3) + " dB；回波 " + st.rl_worst_db.toFixed(1)
+        + " dB</div>";
+    } else {
+      s += '<div class="row">' + name + " 中心 " + ch.center_ghz.toFixed(3)
+        + " GHz（通带内采样为空）</div>";
+    }
+  });
+  s += '<div class="row">最差通道间隔离：<b>' + R.worst_iso_db.toFixed(1)
+    + "</b> dB（任一带内 " + R.iso_in_passband_db.toFixed(1) + " dB）</div>";
+  if (R.matched === false)
+    s += '<div class="none">快速预览：结未做匹配综合，点「综合 ▶」出最终结果</div>';
+  if (!R.qu)
+    s += '<div class="none">填写无载 Q_u 后显示插损（当前为无损响应）</div>';
+  el.innerHTML = s;
+}
+function drawChart() {
+  const R = state.result; if (!R) return;
+  if (R.kind === "diplexer") { drawDiplexer(); return; }
+  const [ctx, W, H] = setup($("chart"));
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 52, r: 14, t: 14, b: 32 };
+  const x0 = pad.l, x1 = W - pad.r, y0 = pad.t, y1 = H - pad.b;
+  const f = R.freq_ghz, fmin = f[0], fmax = f[f.length - 1];
+  const X = v => x0 + (v - fmin) / (fmax - fmin) * (x1 - x0);
+
+  let ymin, ymax, series, yLabel;
+  if (state.tab === "sp") {
+    let lo = Math.min(Math.min(...R.s21_db), Math.min(...R.s11_db));
+    lo = Math.max(Math.floor(lo / 10) * 10, -120);
+    lo = Math.min(lo, -40);
+    /* keep the stopband spec lines inside the plot */
+    if (R.specs && R.specs.length) {
+      for (const sp of R.specs) lo = Math.min(lo, -sp.db - 5);
+      lo = Math.max(lo, -160);
+    }
+    ymin = lo; ymax = 0;
+    series = [{ d: R.s21_db, c: "#dc2626", w: 1.8, n: "S21" },
+              { d: R.s11_db, c: "#2563eb", w: 1.2, n: "S11" }];
+    if ($("show-loss").checked && R.s21_lossy_db)
+      series.push({ d: R.s21_lossy_db, c: "#ea580c", w: 1.4,
+                    n: "S21 含损耗", dash: [5, 3] });
+    yLabel = "dB";
+  } else {
+    let hi = Math.max(...R.tau_ns), lo = Math.min(...R.tau_ns);
+    hi = Math.ceil(hi / 5) * 5; lo = Math.floor(lo / 5) * 5;
+    if (hi - lo < 1e-9) { hi += 5; lo -= 5; }
+    ymin = lo; ymax = hi;
+    series = [{ d: R.tau_ns, c: "#7c3aed", w: 1.8, n: "τ(S21)" }];
+    yLabel = "ns";
+  }
+  const Y = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+
+  /* passband shading */
+  if (state.tab === "sp") {
+    ctx.fillStyle = "rgba(37,99,235,.05)";
+    const a = X(R.f0 / 1e9 - R.bw / 2e9), b = X(R.f0 / 1e9 + R.bw / 2e9);
+    ctx.fillRect(a, y0, b - a, y1 - y0);
+  }
+
+  /* grid + ticks */
+  const fx = niceTicks(fmin, fmax, 8);
+  ctx.strokeStyle = "#eceef1"; ctx.lineWidth = 1;
+  ctx.font = "11px system-ui"; ctx.fillStyle = "#6b7280";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of fx.ticks) {
+    const x = X(t);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(fmtTick(t, fx.step), x, y1 + 7);
+  }
+  const fy = niceTicks(ymin, ymax, 8);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of fy.ticks) {
+    const y = Y(t);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(fmtTick(t, fy.step), x0 - 7, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("频率 (GHz)", (x0 + x1) / 2, y1 + 21);
+  ctx.save();
+  ctx.translate(12, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = "middle";
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  /* axes frame */
+  ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+
+  /* RL reference line */
+  if (state.tab === "sp" && -R.rl_db > ymin && -R.rl_db < ymax) {
+    const y = Y(-R.rl_db);
+    ctx.strokeStyle = "#9ca3af"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#6b7280"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("−RL = " + R.rl_db + " dB", x0 + 5, y - 2);
+  }
+
+  /* transmission zero markers (draggable) */
+  state.tzPx = [];
+  if (state.tab === "sp") {
+    for (let zi = 0; zi < R.zeros_f_ghz.length; zi++) {
+      const zf = R.zeros_f_ghz[zi];
+      if (zf < fmin || zf > fmax) continue;
+      const x = X(zf), ym = y0 + 6;
+      state.tzPx.push({ x, y: ym, idx: zi });
+      const hot = state.drag && state.drag.idx === zi;
+      ctx.strokeStyle = hot ? "#047857" : "#059669";
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = hot ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = hot ? "#047857" : "#059669";
+      ctx.beginPath();
+      ctx.moveTo(x, ym); ctx.lineTo(x - 5, ym + 9); ctx.lineTo(x + 5, ym + 9);
+      ctx.closePath(); ctx.fill();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const fm = zf * 1000;
+      ctx.fillText((hot ? fm.toFixed(1) : fm.toFixed(0)) + " MHz", x, ym + 11);
+    }
+  }
+
+  /* curves */
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+    ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    for (let i = 0; i < f.length; i++) {
+      const yv = Math.max(ymin, Math.min(ymax, s.d[i]));
+      const px = X(f[i]), py = Y(yv);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* stopband spec markers: horizontal line at the required attenuation */
+  if (state.tab === "sp" && R.specs && R.specs.length) {
+    ctx.font = "10.5px system-ui";
+    R.specs.forEach((sp, k) => {
+      const st = state.specs[k];
+      if (!st) return;
+      const a = parseFloat(st.f1), bv = parseFloat(st.f2);
+      const b = isFinite(bv) ? bv : a;
+      const y = Y(-sp.db);
+      if (!(y >= y0 && y <= y1)) return;
+      const xa = Math.max(x0, X(a / 1000)), xb = Math.min(x1, X(b / 1000));
+      ctx.strokeStyle = sp.ok ? "#047857" : "#b91c1c";
+      ctx.setLineDash([6, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(Math.max(xb, xa + 3), y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = sp.ok ? "#047857" : "#b91c1c";
+      ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+      ctx.fillText("≥" + sp.db.toFixed(0) + " dB", Math.min(xa + 3, x1 - 44), y - 2);
+    });
+  }
+
+  /* legend */
+  ctx.font = "11.5px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  let lx = x0 + 12;
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+    ctx.beginPath(); ctx.moveTo(lx, y0 + 12); ctx.lineTo(lx + 20, y0 + 12); ctx.stroke();
+    ctx.fillStyle = "#374151";
+    ctx.fillText(s.n, lx + 25, y0 + 12);
+    lx += 25 + ctx.measureText(s.n).width + 14;
+  }
+  if (state.tab === "sp" && R.zeros_f_ghz.length) {
+    ctx.fillStyle = "#059669";
+    ctx.fillText("▼ 零点可拖动", lx + 8, y0 + 12);
+  }
+
+  /* hover crosshair */
+  state.geom = { x0, x1, y0, y1, fmin, fmax, Y, X };
+  if (state.hover != null) {
+    const i = state.hover;
+    const x = X(f[i]);
+    ctx.strokeStyle = "rgba(17,24,39,.4)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    for (const s of series) {
+      const yv = Math.max(ymin, Math.min(ymax, s.d[i]));
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(x, Y(yv), 3, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+}
+
+function nearTz(mx, my) {
+  if (!state.tzPx) return null;
+  let best = null, bd = 18;
+  for (const t of state.tzPx) {
+    const d = Math.hypot(t.x - mx, t.y - my);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+/* diplexer zero drag: px -> GHz -> the channel's own Omega, clamped outside
+   its passband (|Omega| >= 1.03), then back to MHz */
+function dipDragMove(ev) {
+  const g = state.geom;
+  const r = $("chart").getBoundingClientRect();
+  const mx = Math.max(g.x0, Math.min(g.x1, ev.clientX - r.left));
+  const fG = g.fmin + (mx - g.x0) / (g.x1 - g.x0) * (g.fmax - g.fmin);   // GHz
+  const k = state.drag.ch, idx = state.drag.idx;
+  const bp = dipChBp(k);
+  let om = fToOmega(fG * 1e9, bp);
+  const sgn = om >= 0 ? 1 : -1;
+  om = sgn * Math.min(30, Math.max(1.03, Math.abs(om)));
+  state.dz[k - 1][idx] = +(omegaToF(om, bp) / 1e6).toFixed(1);
+  renderDipZeros(k);
+  throttledFast();
+}
+
+/* per-channel zero-row editor for the diplexer (like the filter page's
+   zero list, minus the coupling-node columns - the endpoint auto-folds) */
+function renderDipZeros(k) {
+  const maxN = Math.max(0, +$("d" + k + "-order").value - 2);
+  $("d" + k + "-add-zero").disabled = state.dz[k - 1].length >= maxN;
+  let html = "";
+  state.dz[k - 1].forEach((fM, idx) => {
+    const pr = (state.dp[k - 1] || [])[idx] || { i: "", j: "" };
+    html += '<div class="zero-row dip">'
+      + '<input type="number" step="1" value="' + fM + '" data-dzf="' + k + ':' + idx + '">'
+      + '<input type="text" class="znode" placeholder="·" value="'
+      + String(pr.i).replace(/"/g, "&quot;")
+      + '" data-dzi="' + k + ':' + idx + '" title="耦合节点 i（谐振器编号或 S/L）">'
+      + '<input type="text" class="znode" placeholder="·" value="'
+      + String(pr.j).replace(/"/g, "&quot;")
+      + '" data-dzj="' + k + ':' + idx + '" title="耦合节点 j（谐振器编号或 S/L）">'
+      + '<button data-ddel="' + k + ':' + idx + '" title="删除">×</button></div>';
+  });
+  $("dz" + k).innerHTML = html;
+  $("dz" + k).querySelectorAll("input[data-dzf]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const [ck, ci] = inp.dataset.dzf.split(":").map(Number);
+      const v = parseFloat(inp.value);
+      if (isFinite(v)) { state.dz[ck - 1][ci] = v; debouncedRun(); }
+    });
+  });
+  $("dz" + k).querySelectorAll("input[data-dzi],input[data-dzj]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const tag = inp.dataset.dzi != null ? inp.dataset.dzi : inp.dataset.dzj;
+      const [ck, ci] = tag.split(":").map(Number);
+      const key = inp.dataset.dzi != null ? "i" : "j";
+      state.dp[ck - 1][ci] = state.dp[ck - 1][ci] || { i: "", j: "" };
+      state.dp[ck - 1][ci][key] = inp.value;
+      // Fire only on a COMPLETE VALID pair (both filled, i != j) or a
+      // cleared one - mid-edit transients must not trigger a synthesis
+      // of a nonsense pattern (same rule as the filter page editor).
+      const p = state.dp[ck - 1][ci];
+      const a = String(p.i).trim().toUpperCase();
+      const b = String(p.j).trim().toUpperCase();
+      if ((!a && !b) || (a && b && a !== b)) debouncedRun();
+    });
+  });
+  $("dz" + k).querySelectorAll("button[data-ddel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const [ck, ci] = btn.dataset.ddel.split(":").map(Number);
+      state.dz[ck - 1].splice(ci, 1);
+      state.dp[ck - 1].splice(ci, 1);
+      renderDipZeros(ck); runDiplexer();
+    });
+  });
+}
+
+function dipAddZero(k) {
+  const bp = dipChBp(k);
+  if (!isFinite(bp.f0) || !(bp.fbw > 0)) {
+    showBanner("err", "请先填写通道 " + k + " 的有效通带边频 f₁ / f₂");
+    return;
+  }
+  const maxN = Math.max(0, +$("d" + k + "-order").value - 2);
+  if (state.dz[k - 1].length >= maxN) return;
+  let fM = state.dz[k - 1].length
+    ? Math.abs(state.dz[k - 1][state.dz[k - 1].length - 1])
+    : omegaToF(1.8, bp) / 1e6;         // just above the upper band edge
+  if (!isFinite(fM)) fM = 2400;
+  state.dz[k - 1].push(+Math.abs(fM).toFixed(1));
+  state.dp[k - 1].push({ i: "", j: "" });
+  renderDipZeros(k); runDiplexer();
+}
+
+function dragMove(ev) {
+  if (state.mode === "diplexer") return dipDragMove(ev);
+  state.optMsg = "";                    // manual drag invalidates the last note
+  const R = state.result, g = state.geom;
+  const r = $("chart").getBoundingClientRect();
+  const mx = Math.max(g.x0, Math.min(g.x1, ev.clientX - r.left));
+  const fG = g.fmin + (mx - g.x0) / (g.x1 - g.x0) * (g.fmax - g.fmin);   // GHz
+  const bp = bandParams();
+  let om = fToOmega(fG * 1e9, bp);
+  const sgn = om >= 0 ? 1 : -1;
+  om = sgn * Math.min(30, Math.max(1.03, Math.abs(om)));
+  const fMHz = omegaToF(om, bp) / 1e6;               // positive root (same side)
+  const idx = state.drag.idx;
+  const old = state.zerosF[idx];
+  state.zerosF[idx] = +fMHz.toFixed(1);
+  /* symmetric partner follows when the +/- pair checkbox is on
+     (Omega -> -Omega corresponds to f -> f0^2 / f) */
+  if ($("sym").checked) {
+    const partner = bp.f0 * bp.f0 / (fMHz * 1e6) / 1e6;
+    for (let j = 0; j < state.zerosF.length; j++) {
+      if (j !== idx && Math.abs(+state.zerosF[j] * 1e6 * old * 1e6 - bp.f0 * bp.f0) <
+          1e-3 * bp.f0 * bp.f0) {
+        state.zerosF[j] = +partner.toFixed(1);
+        break;
+      }
+    }
+  }
+  renderZeros();
+  throttledFast();
+}
+
+function chartHover(ev) {
+  const R = state.result, g = state.geom;
+  if (!R || !g) return;
+  if (state.drag) { dragMove(ev); return; }
+  const r = $("chart").getBoundingClientRect();
+  const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  $("chart").style.cursor = nearTz(mx, my) ? "ew-resize" : "crosshair";
+  if (mx < g.x0 || mx > g.x1) { state.hover = null; $("tip").style.display = "none"; drawChart(); return; }
+  const f = g.fmin + (mx - g.x0) / (g.x1 - g.x0) * (g.fmax - g.fmin);
+  const i = Math.round((f - g.fmin) / (g.fmax - g.fmin) * (R.freq_ghz.length - 1));
+  state.hover = Math.max(0, Math.min(R.freq_ghz.length - 1, i));
+  drawChart();
+  const tip = $("tip");
+  let html = "f = " + R.freq_ghz[state.hover].toPrecision(6) + " GHz";
+  if (R.kind === "diplexer") {
+    if (state.tab === "sp") {
+      html += "<br>S21(Tx) = " + R.s21_db[state.hover].toFixed(2) + " dB";
+      html += "<br>S31(Rx) = " + R.s31_db[state.hover].toFixed(2) + " dB";
+      html += "<br>S11(公共) = " + R.s11_db[state.hover].toFixed(2) + " dB";
+    } else {
+      html += "<br>隔离 S23 = " + R.s23_db[state.hover].toFixed(2) + " dB";
+    }
+  } else if (state.tab === "sp") {
+    html += "<br>S21 = " + R.s21_db[state.hover].toFixed(2) + " dB";
+    html += "<br>S11 = " + R.s11_db[state.hover].toFixed(2) + " dB";
+  } else {
+    html += "<br>τ = " + R.tau_ns[state.hover].toFixed(3) + " ns";
+  }
+  tip.innerHTML = html; tip.style.display = "block";
+  const tx = Math.min(mx + 14, r.width - 130);
+  tip.style.left = tx + "px"; tip.style.top = "14px";
+}
+
+/* ------------------------------------------------ matrix heatmap */
+function renderMatrix() {
+  const R = state.result; if (!R) return;
+  const M = R.matrix, n2 = R.n2;
+  const labels = R.port_labels || Array.from({ length: n2 }, (_, j) => lbl(j, n2));
+  let maxAbs = 1e-9;
+  for (const row of M) for (const v of row) maxAbs = Math.max(maxAbs, Math.abs(v));
+  let html = "";
+  if (R.kind !== "diplexer"
+      && (Math.abs(R.port_caps[0]) > 1e-9 || Math.abs(R.port_caps[1]) > 1e-9)) {
+    html += '<span class="portcaps">偶数阶原型 — 端口并联电容 C_S = '
+      + R.port_caps[0].toFixed(4) + " · C_L = " + R.port_caps[1].toFixed(4)
+      + "（包含在响应中）</span>";
+  }
+  html += '<table class="mtx"><tr><th></th>';
+  for (let j = 0; j < n2; j++) html += "<th>" + labels[j] + "</th>";
+  html += "</tr>";
+  for (let i = 0; i < n2; i++) {
+    html += "<tr><th>" + labels[i] + "</th>";
+    for (let j = 0; j < n2; j++) {
+      const v = M[i][j], a = Math.abs(v) / maxAbs;
+      const bg = v > 1e-9 ? "rgba(220,38,38," + (0.07 + 0.68 * a).toFixed(3) + ")"
+               : v < -1e-9 ? "rgba(37,99,235," + (0.07 + 0.68 * a).toFixed(3) + ")" : "";
+      const fg = a > 0.52 ? "#fff" : "#111827";
+      html += '<td style="background:' + bg + ";color:" + fg + '" title="M['
+        + labels[i] + "," + labels[j] + ']">' + v.toFixed(4) + "</td>";
+    }
+    html += "</tr>";
+  }
+  html += "</table>";
+  if (R.kind === "diplexer") {
+    html += "<div class='mini-note'>红色 = 正耦合 · 蓝色 = 负耦合 · C = 公共端口"
+      + " · Tx/Rx = 两通道输出端口 · T1.. / R1.. = 各通道谐振器"
+      + (labels.indexOf("Cav") >= 0 ? " · Cav = 公共腔" : "")
+      + " · 矩阵维度 " + n2 + "×" + n2 + "</div>";
+  } else {
+    html += "<div class='mini-note'>红色 = 正耦合 · 蓝色 = 负耦合 · S/L 为源/负载端口"
+      + " · Qe1 = " + R.qe1.toFixed(2) + " · Qe2 = " + R.qe2.toFixed(2)
+      + " · 活跃谐振器 " + R.n_active + " 个"
+      + (R.topology_name
+         ? " · " + R.topology_name + " " + R.custom_edges.map(e =>
+             lbl(e[0], R.n2) + "–" + lbl(e[1], R.n2)).join("、")
+         : (R.custom_edges && R.custom_edges.length
+            ? " · 自定义耦合 " + R.custom_edges.map(e =>
+                lbl(e[0], R.n2) + "–" + lbl(e[1], R.n2)).join("、") : ""))
+      + "</div>";
+  }
+  $("matrix").innerHTML = html;
+}
+
+/* ------------------------------------------------ CSV export */
+function downloadCsv() {
+  const R = state.result; if (!R) return;
+  if (R.kind === "diplexer") { downloadCsvDiplexer(R); return; }
+  const rows = [];
+  rows.push(["Filter Studio 耦合矩阵综合"]);
+  rows.push(["order=" + R.order, "RL=" + R.rl_db + "dB", "topology=" + R.topology,
+            "f0=" + R.f0 + "Hz", "BW=" + R.bw + "Hz", "FBW=" + R.fbw]);
+  if (R.zeros.length) rows.push(["zeros(Omega)", R.zeros.join("; ")]);
+  if (R.topology === "custom" && R.custom_edges)
+    rows.push(["custom_edges", R.custom_edges.map(e => e[0] + "-" + e[1]).join("; ")]);
+  if (R.port_caps[0] || R.port_caps[1])
+    rows.push(["port_caps", R.port_caps[0].toFixed(6), R.port_caps[1].toFixed(6)]);
+  rows.push([]);
+  const labels = [];
+  for (let j = 0; j < R.n2; j++) labels.push(lbl(j, R.n2));
+  rows.push(["M"].concat(labels));
+  R.matrix.forEach((row, i) => rows.push([labels[i]].concat(row.map(v => v.toFixed(6)))));
+  rows.push([]);
+  rows.push(["Qe1", R.qe1.toFixed(6)]);
+  rows.push(["Qe2", R.qe2.toFixed(6)]);
+  rows.push([]);
+  rows.push(["i", "j", "Mij", "kij"]);
+  R.couplings.forEach(c => rows.push([lbl(c.i, R.n2), lbl(c.j, R.n2),
+                                      c.m.toFixed(6), c.k.toPrecision(8)]));
+  const csv = rows.map(r => r.join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+  a.download = "filter_N" + R.order + "_" + R.topology + ".csv";
+  a.click();
+}
+
+function downloadCsvDiplexer(R) {
+  const rows = [];
+  rows.push(["Filter Studio 双工器耦合矩阵综合"]);
+  rows.push(["topology=" + R.topology, "f_ref=" + R.f_ref + "Hz",
+             "delta=" + R.delta, "ports=C,Tx,Rx"]);
+  R.channels.forEach((ch, k) => {
+    rows.push(["channel" + (k + 1), "center=" + ch.center_ghz + "GHz",
+               "fbw=" + ch.fbw]);
+  });
+  rows.push([]);
+  const labels = R.port_labels || [];
+  rows.push(["M"].concat(labels));
+  R.matrix.forEach((row, i) =>
+    rows.push([labels[i]].concat(row.map(v => v.toFixed(6)))));
+  rows.push([]);
+  rows.push(["最优隔离(dB)", R.worst_iso_db.toFixed(3)]);
+  R.channels.forEach((ch, k) => {
+    const st = ch.stats;
+    if (st)
+      rows.push(["channel" + (k + 1) + " 插损中心/最差(dB)",
+                 st.il_centre_db.toFixed(3), st.il_max_db.toFixed(3)]);
+  });
+  const csv = rows.map(r => r.join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+  a.download = "diplexer_" + R.topology + ".csv";
+  a.click();
+}
+
+/* ------------------------------------------------ zero-point editor */
+function renderZeros() {
+  const maxN = Math.max(0, +$("order").value - 2);
+  $("add-zero").disabled = state.zerosF.length >= maxN;
+  let html = "";
+  state.zerosF.forEach((fM, idx) => {
+    const pr = state.pairs[idx] || { i: "", j: "" };
+    html += '<div class="zero-row">'
+      + '<input type="number" step="1" value="' + fM + '" data-zf="' + idx + '">'
+      + '<input type="text" class="znode" placeholder="·" value="' + String(pr.i).replace(/"/g, "&quot;")
+      + '" data-zi="' + idx + '" title="耦合节点 i（谐振器编号或 S/L）">'
+      + '<input type="text" class="znode" placeholder="·" value="' + String(pr.j).replace(/"/g, "&quot;")
+      + '" data-zj="' + idx + '" title="耦合节点 j（谐振器编号或 S/L）">'
+      + '<button data-del="' + idx + '" title="删除">×</button></div>';
+  });
+  $("zeros").innerHTML = html;
+  $("zeros").querySelectorAll("input[data-zf]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.zf, v = parseFloat(inp.value);
+      if (isFinite(v)) { state.zerosF[i] = v; debouncedRun(); }
+    });
+  });
+  $("zeros").querySelectorAll("input[data-zi]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.zi;
+      state.pairs[i] = state.pairs[i] || { i: "", j: "" };
+      state.pairs[i].i = inp.value;
+      // Fire only on a COMPLETE VALID pair (both filled, i != j) or a
+      // cleared one.  Mid-edit transients (1-3 -> 3-5 passes through 3-3
+      // and 1-5) used to trigger a full synthesis of a nonsense/unsupported
+      // pattern and stalled the page while the user was still typing.
+      const p = state.pairs[i];
+      const a = String(p.i).trim().toUpperCase();
+      const b = String(p.j).trim().toUpperCase();
+      if ((!a && !b) || (a && b && a !== b)) debouncedRun();
+    });
+  });
+  $("zeros").querySelectorAll("input[data-zj]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = +inp.dataset.zj;
+      state.pairs[i] = state.pairs[i] || { i: "", j: "" };
+      state.pairs[i].j = inp.value;
+      const p = state.pairs[i];
+      const a = String(p.i).trim().toUpperCase();
+      const b = String(p.j).trim().toUpperCase();
+      if ((!a && !b) || (a && b && a !== b)) debouncedRun();
+    });
+  });
+  $("zeros").querySelectorAll("button[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = +btn.dataset.del;
+      state.zerosF.splice(i, 1);
+      state.pairs.splice(i, 1);
+      renderZeros(); run();
+    });
+  });
+}
+
+/* ------------------------------------------------ stopband spec editor */
+function renderSpecs() {
+  let html = "";
+  state.specs.forEach((sp, idx) => {
+    html += '<div class="spec-row">'
+      + '<input type="number" step="1" value="' + sp.f1 + '" data-sf1="' + idx
+      + '" title="起始频率 MHz">'
+      + '<input type="number" step="1" value="'
+      + (sp.f2 === "" || sp.f2 == null ? "" : sp.f2) + '" data-sf2="' + idx
+      + '" placeholder="=起" title="终止频率 MHz（留空 = 单点频率）">'
+      + '<input type="number" step="1" value="' + sp.db + '" data-sdb="' + idx
+      + '" title="要求的抑制 dB">'
+      + '<button data-sdel="' + idx + '" title="删除">×</button></div>';
+  });
+  $("specs").innerHTML = html;
+  const bind = (sel, key) => {
+    $("specs").querySelectorAll(sel).forEach(inp => {
+      inp.addEventListener("input", () => {
+        const i = +inp.dataset[key];
+        state.specs[i] = state.specs[i] || { f1: "", f2: "", db: "" };
+        state.specs[i][({ sf1: "f1", sf2: "f2", sdb: "db" })[key]] = inp.value;
+        debouncedRun();
+      });
+    });
+  };
+  bind("input[data-sf1]", "sf1");
+  bind("input[data-sf2]", "sf2");
+  bind("input[data-sdb]", "sdb");
+  $("specs").querySelectorAll("button[data-sdel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.specs.splice(+btn.dataset.sdel, 1);
+      renderSpecs(); run();
+    });
+  });
+}
+
+/* ------------------------------------------------ zero optimiser */
+async function optimizeZeros() {
+  const body = buildBody(false);
+  if (!body) return;
+  if (!state.specs.length) {
+    showBanner("err", "请先添加至少一条带外抑制指标再优化");
+    return;
+  }
+  if (!state.zerosF.length) {
+    showBanner("err", "当前没有有限传输零点可移动：请先添加零点");
+    return;
+  }
+  body.il_mode = $("il-mode").value;
+  const btn = $("optimize");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "优化中…";
+  try {
+    const j = await postJson("/api/optimize", body);
+    if (!j.ok) { showBanner("err", j.error || "优化失败"); return; }
+    state.zerosF = j.zeros_mhz.map(v => +(+v).toFixed(1));
+    /* the optimizer may have widened the design band: write Δf back, or the
+       optimized MHz positions would be re-read against the old band */
+    if (j.widen_pct > 0) {
+      $("df1").value = (+j.df1 || 0).toFixed(2);
+      $("df2").value = (+j.df2 || 0).toFixed(2);
+    }
+    state.optMsg = j.message;
+    state.optOk = !!j.feasible;
+    renderZeros();
+    await run(true);                    // refresh chart/matrix, keep the note
+    let msg = j.message;
+    const R2 = state.result;
+    if (R2 && R2.warnings && R2.warnings.length)
+      msg += "<br>" + R2.warnings.join("<br>");
+    showBanner(j.feasible ? "ok" : "err", msg);
+  } catch (e) {
+    showBanner("err", "优化请求失败: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* --------------------------------------------- design-space explorer */
+async function runExplore() {
+  const body = buildBody(false);
+  if (!body) return;
+    if (!(body.qu > 0)) { showBanner("err", "请先填写无载 Q_u 再扫描方案"); return; }
+  const btn = $("explore"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "扫描中…";
+  try {
+    const j = await postJson("/api/explore", body);
+    if (!j.ok) { showBanner("err", j.error || "扫描失败"); return; }
+    state.quRef = j.qu_ref; state.orderRef = j.n_ref;
+    renderCandidates(j);
+    showBanner("ok", "已评估 " + j.n_designs + " 个方案（阶数 "
+      + j.orders.join(" / ") + "，Q_u 按 CWG 单腔体积折算）");
+  } catch (e) {
+    showBanner("err", "扫描失败: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+function renderCandidates(j) {
+  const lab = { max: "最差", centre: "中心", mean: "平均" }[j.il_mode] || "最差";
+  const rows = j.designs || [];
+  const best = rows.find(d => d.feasible);
+  const qtab = {};
+  (j.qu_table || []).forEach(t => { qtab[t.order] = t; });
+  const wid = j.widen_max > 0;
+  let h = "<tr><th>N</th><th>零点</th><th>Q_u<br>排布</th><th>插损 " + lab
+    + " dB</th><th>余量 dB</th>"
+    + (wid ? "<th>展宽 MHz<br>FBW</th>" : "")
+    + "<th>零点位置 MHz</th><th></th></tr>";
+  rows.forEach((d, k) => {
+    const cls = [d.is_current ? "cur" : "",
+                 (best && d === best) ? "best" : "",
+                 d.feasible ? "" : "bad"].filter(Boolean).join(" ");
+    const mg = fmtMg(d.worst_margin);
+    const zs = (d.zeros_mhz || []).map(v => v.toFixed(0)).join(", ") || "—";
+    h += '<tr class="' + cls + '">'
+      + "<td>" + d.order + "</td><td>" + d.n_zeros + "</td>"
+      + "<td>" + d.qu.toFixed(0)
+      + '<span class="lay">' + (qtab[d.order] ? qtab[d.order].layout : "")
+      + "</span></td>"
+      + '<td class="il">' + d.il_db[j.il_mode].toFixed(3) + "</td>"
+      + "<td>" + mg + "</td>"
+      + (wid ? '<td class="z">' + fmtWiden(d) + "<br>"
+              + (d.fbw ? (d.fbw * 100).toFixed(2) + "%" : "") + "</td>" : "")
+      + '<td class="z">' + esc(zs) + "</td>"
+      + '<td><button data-pick="' + k + '">应用</button></td></tr>';
+  });
+  $("cand").innerHTML = h;
+  $("cand").querySelectorAll("button[data-pick]").forEach(b => {
+    b.addEventListener("click", () => applyCandidate(rows[+b.dataset.pick]));
+  });
+
+  let note = "共 " + rows.length + " 个方案，按" + lab + "插损排序；"
+    + "绿色 = 可行方案中插损最低，蓝色 = 当前设计，红色 = 未满足抑制要求。"
+    + "<br>余量 = 达到的抑制 − 要求值；可行方案以“满足指标并留 "
+    + (j.guard_db == null ? 0.1 : j.guard_db) + " dB 余量”为下限优化插损，"
+    + "插损最优解必然贴着指标，故可行方案余量都在 0.1 dB 量级"
+    + "（负余量 = 该阶数/零点数确实做不到）。";
+  if (wid) {
+    note += "<br>插损按<b>需求带</b> " + $("f1").value + "–" + $("f2").value
+      + " MHz 统计，与是否展宽无关，因此各方案可直接比较；展宽上限 "
+      + (j.widen_max / 1e6).toFixed(1) + " MHz/侧，展多少由抑制指标拉住"
+      + "（FBW 越大插损越低，故指标余量大的一侧会被优先展宽）。";
+  }
+  if (best) {
+    const sameQ = j.qu_ref.toFixed(0);
+    note += "<br>推荐 <b>N=" + best.order + "，" + best.n_zeros + " 个零点</b>："
+      + lab + "插损 " + best.il_db[j.il_mode].toFixed(3) + " dB"
+      + "（Q_u " + best.qu.toFixed(0) + "，由 " + sameQ + " @" + j.n_ref
+      + " 阶按体积不变折算）。";
+    if (best.order !== j.n_ref)
+      note += " 相比当前 " + j.n_ref + " 阶，";
+  } else {
+    note += "<br><b>没有方案能同时满足全部抑制要求</b>：可提高阶数、"
+      + "放宽指标或提高 Q_u。";
+  }
+
+  /* how Q_u was rescaled - makes the comparison auditable */
+  const qt = (j.qu_table || []).map(t =>
+    t.order + " 腔 " + t.layout + " → <b>" + t.qu.toFixed(0) + "</b>"
+    + (t.is_ref ? "（基准）"
+                : " (" + (t.ratio >= 1 ? "+" : "")
+                  + ((t.ratio - 1) * 100).toFixed(1) + "%)")
+  ).join(" · ");
+  if (qt) {
+    note += '<div class="qu-note">单腔 Q_u 折算依据：CWG 陶瓷块高 6 mm、频率孔深 4 mm，'
+      + "孔深由 f₀ 决定、不随腔数变，外形不变时腔分两排均分面积（"
+      + j.n_ref + " 腔 = " + j.qu_ref.toFixed(0) + "）→ " + qt + "。</div>";
+  }
+  $("cand-note").innerHTML = note;
+  $("explore-card").classList.add("on");
+}
+
+async function applyCandidate(d) {
+  if (!d) return;
+  $("order").value = d.order;
+  state.zerosF = (d.zeros_mhz || []).map(v => +(+v).toFixed(1));
+  state.pairs = state.zerosF.map(() => ({ i: "", j: "" }));   // auto-fold
+  $("qu").value = Math.round(d.qu);               // Q rescaled for this order
+  const w = d.widen_mhz || [0, 0];
+  if (w[0] || w[1]) {                 // its own (widened) design band
+    $("df1").value = (-Math.abs(w[0])).toFixed(2);
+    $("df2").value = Math.abs(w[1]).toFixed(2);
+  }
+  renderZeros();
+  await run();
+  let m = "已应用 N=" + d.order + "，" + d.n_zeros + " 个零点，"
+    + "Q_u=" + Math.round(d.qu) + "（由 " + Math.round(state.quRef || d.qu)
+    + " @" + (state.orderRef || d.order) + " 腔折算）";
+  if (w[0] || w[1])
+    m += "，设计带展宽 " + fmtWiden(d) + " MHz";
+  showBanner("ok", m);
+}
+
+/* --------------------------------------------- project save / load */
+const DRAFT_KEY = "filterstudio.draft";     // last edit, kept in the browser
+const CUR_KEY = "filterstudio.project";     // name of the last saved project
+const PROJ_VERSION = 1;
+
+/* Everything the user can edit - curves/matrices are recomputed on load,
+   so they are deliberately not stored. */
+function collectProject() {
+  return {
+    version: PROJ_VERSION,
+    mode: state.mode,
+    order: $("order").value, rl_db: $("rl").value,
+    f1: $("f1").value, f2: $("f2").value,
+    df1: $("df1").value, df2: $("df2").value, span: $("span").value,
+    qu: $("qu").value, il_mode: $("il-mode").value,
+    widen_pct: 10,
+    show_loss: $("show-loss").checked, sym: $("sym").checked,
+    zerosF: state.zerosF.slice(),
+    pairs: state.zerosF.map((_, k) => {
+      const p = state.pairs[k] || {};
+      return { i: p.i || "", j: p.j || "" };
+    }),
+    specs: state.specs.map(s => ({ f1: s.f1, f2: s.f2, db: s.db })),
+    dip: state.mode === "diplexer" ? {
+      topology: $("d-topology").value,
+      qu: $("d-qu").value, span: $("d-span").value,
+      show_loss: $("d-show-loss").checked,
+      ch1: { order: $("d1-order").value, rl: $("d1-rl").value,
+             f1: $("d1-f1").value, f2: $("d1-f2").value,
+             zeros: state.dz[0].slice(),
+             pairs: state.dp[0].map(p => ({ i: p.i || "", j: p.j || "" })) },
+      ch2: { order: $("d2-order").value, rl: $("d2-rl").value,
+             f1: $("d2-f1").value, f2: $("d2-f2").value,
+             zeros: state.dz[1].slice(),
+             pairs: state.dp[1].map(p => ({ i: p.i || "", j: p.j || "" })) }
+    } : null,
+    // the optimised geometry travels with the project, so reloading brings the
+    // best point back rather than the pre-optimisation values
+    hfss: (hfssState.lastVars && Object.keys(hfssState.lastVars).length)
+      ? { vars: hfssState.lastVars, binding: hfssState.binding } : null
+  };
+}
+
+function applyProject(p) {
+  if (!p || typeof p !== "object") return false;
+  const set = (id, v) => { if (v !== undefined && v !== null) $(id).value = v; };
+  set("order", p.order); set("rl", p.rl_db);
+  set("f1", p.f1); set("f2", p.f2);
+  set("df1", p.df1); set("df2", p.df2); set("span", p.span);
+  set("qu", p.qu); set("il-mode", p.il_mode);
+  $("show-loss").checked = !!p.show_loss;
+  $("sym").checked = !!p.sym;
+  state.zerosF = (p.zerosF || []).map(v => +v).filter(v => isFinite(v));
+  state.pairs = state.zerosF.map((_, k) => {
+    const q = (p.pairs || [])[k] || {};
+    return { i: q.i == null ? "" : String(q.i),
+             j: q.j == null ? "" : String(q.j) };
+  });
+  state.specs = (p.specs || []).map(s => ({
+    f1: s.f1 == null ? "" : String(s.f1),
+    f2: s.f2 == null ? "" : String(s.f2),
+    db: s.db == null ? "" : String(s.db)
+  }));
+  const dip = p.dip || null;
+  if (dip) {
+    set("d-topology", dip.topology); set("d-qu", dip.qu); set("d-span", dip.span);
+    $("d-show-loss").checked = !!dip.show_loss;
+    /* zeros: new projects store an array; older drafts a "a, b" text */
+    const zarr = z => Array.isArray(z)
+      ? z.map(v => +v).filter(v => isFinite(v))
+      : (String(z || "").trim()
+          ? String(z).split(/[,\s]+/).map(parseFloat).filter(v => isFinite(v))
+          : []);
+    const parr = (arr, n) => {
+      const out = [];
+      for (let q = 0; q < n; q++) {
+        const p = (arr || [])[q] || {};
+        out.push({ i: p.i == null ? "" : String(p.i),
+                   j: p.j == null ? "" : String(p.j) });
+      }
+      return out;
+    };
+    if (dip.ch1) {
+      set("d1-order", dip.ch1.order); set("d1-rl", dip.ch1.rl);
+      set("d1-f1", dip.ch1.f1); set("d1-f2", dip.ch1.f2);
+      state.dz[0] = zarr(dip.ch1.zeros);
+      state.dp[0] = parr(dip.ch1.pairs, state.dz[0].length);
+    }
+    if (dip.ch2) {
+      set("d2-order", dip.ch2.order); set("d2-rl", dip.ch2.rl);
+      set("d2-f1", dip.ch2.f1); set("d2-f2", dip.ch2.f2);
+      state.dz[1] = zarr(dip.ch2.zeros);
+      state.dp[1] = parr(dip.ch2.pairs, state.dz[1].length);
+    }
+    renderDipZeros(1); renderDipZeros(2);
+  }
+  if (p.hfss && p.hfss.vars) {
+    hfssState.lastVars = Object.assign({}, p.hfss.vars);
+    if (p.hfss.binding) hfssState.binding = Object.assign({}, p.hfss.binding);
+  }
+  renderZeros(); renderSpecs();
+  setMode(p.mode === "diplexer" ? "diplexer" : "filter");
+  return true;
+}
+
+/* local draft: survives closing the tab / restarting the browser */
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(
+      { name: $("proj-name").value, project: collectProject() }));
+  } catch (e) { /* private mode or quota exceeded - not fatal */ }
+}
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function updateProjNote(extra) {
+  const n = $("proj-name").value.trim();
+  let s = n ? "当前项目：<b>" + esc(n) + "</b>"
+            : "未命名 — 填写名称后点「保存」";
+  s += "<br>改动会自动暂存到本浏览器，重新打开页面自动恢复";
+  if (extra) s += '<br><span class="dirty">' + extra + "</span>";
+  $("proj-note").innerHTML = s;
+}
+
+async function refreshProjects(selectName) {
+  try {
+    const r = await fetch("/api/projects");
+    const j = await r.json();
+    const names = (j.projects || []).map(p => p.name);
+    const opts = names.map(n => '<option value="' + esc(n) + '">'
+                                + esc(n) + "</option>").join("");
+    $("proj-list").innerHTML =
+      '<option value="">载入已保存的项目…</option>' + opts;
+    $("proj-names").innerHTML = opts;      // datalist for the name box
+    if (selectName && names.indexOf(selectName) >= 0)
+      $("proj-list").value = selectName;
+  } catch (e) { /* server unreachable: keep whatever is listed */ }
+}
+
+async function saveProject() {
+  const name = $("proj-name").value.trim();
+  if (!name) { showBanner("err", "请先填写项目名称"); return; }
+  try {
+    const r = await fetch("/api/project/save", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, project: collectProject() })
+    });
+    const j = await r.json();
+    if (!j.ok) { showBanner("err", j.error || "保存失败"); return; }
+    try { localStorage.setItem(CUR_KEY, j.name); } catch (e) {}
+    refreshProjects(j.name);
+    showBanner("ok", "项目已保存：" + j.name + "（" + j.saved + "）");
+    updateProjNote();
+  } catch (e) {
+    showBanner("err", "保存失败: " + e.message);
+  }
+}
+
+async function loadProject() {
+  const name = $("proj-list").value;
+  if (!name) { showBanner("err", "请先在下拉框中选择要载入的项目"); return; }
+  try {
+    const r = await fetch("/api/project/load?name="
+                          + encodeURIComponent(name));
+    const j = await r.json();
+    if (!j.ok) { showBanner("err", j.error || "载入失败"); return; }
+    applyProject(j.project);
+    $("proj-name").value = j.name;
+    try { localStorage.setItem(CUR_KEY, j.name); } catch (e) {}
+    refreshProjects(j.name);
+    updateProjNote();
+    await run();
+    showBanner("ok", "已载入项目：" + j.name
+               + (j.saved ? "（保存于 " + j.saved + "）" : ""));
+  } catch (e) {
+    showBanner("err", "载入失败: " + e.message);
+  }
+}
+
+async function deleteProject() {
+  const name = $("proj-list").value || $("proj-name").value.trim();
+  if (!name) { showBanner("err", "请先选择要删除的项目"); return; }
+  if (typeof confirm === "function"
+      && !confirm("删除项目「" + name + "」？此操作不可撤销。")) return;
+  try {
+    const r = await fetch("/api/project/delete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name })
+    });
+    const j = await r.json();
+    if (!j.ok) { showBanner("err", j.error || "删除失败"); return; }
+    refreshProjects();
+    showBanner("ok", "已删除项目：" + j.name);
+  } catch (e) {
+    showBanner("err", "删除失败: " + e.message);
+  }
+}
+
+/* ------------------------------------------------ wiring */
+let debTimer = null;
+function debouncedRun() {
+  clearTimeout(debTimer);
+  debTimer = setTimeout(run, 450);
+}
+let fastPending = false;
+function throttledFast() {              // ~25 fps polynomial preview
+  if (fastPending) return;
+  fastPending = true;
+  setTimeout(() => { fastPending = false; fastRun(); }, 40);
+}
+/* ------------------------------------------------ HFSS closed loop */
+const hfssState = { connected: false, variables: null, fit: [],
+                    roles: null, binding: {}, limits: {}, enabled: {},
+                    projects: [], nGroups: null,
+                    // cooperative stop: abort = the in-flight round's
+                    // AbortController, stopping = the latch the loop reads,
+                    // lastVars = the best geometry found so far (for 写入)
+                    abort: null, stopping: false, lastVars: null,
+                    // firstStep = what each HFSS variable was worth when the
+                    // loop (re)started - the baseline every step size and
+                    // travel limit is read against.  Later rounds never move
+                    // it, so it stays the "第 1 步" reference in the table.
+                    firstStep: {},
+                    // names the user typed into 首步值 by hand; snapshotFirstStep
+                    // must NOT overwrite those (they are a deliberate override
+                    // of the project value, not a reading of it)
+                    fsEdited: {},
+                    running: false };
+
+function snapshotFirstStep(varsObj) {
+  if (!varsObj) return;
+  const out = {};
+  for (const k in varsObj) {
+    if (hfssState.fsEdited[k]) {          // keep the user's override
+      out[k] = hfssState.firstStep[k];
+      continue;
+    }
+    if (typeof varsObj[k] === "number") out[k] = varsObj[k];
+    else if (varsObj[k] && typeof varsObj[k].value === "number") {
+      out[k] = varsObj[k].value;
+    }
+  }
+  hfssState.firstStep = out;
+}
+
+function firstStepOf(varName) {
+  const v = hfssState.firstStep[varName];
+  return (v == null || Number.isNaN(v)) ? null : v;
+}
+/* 4 decimals - the same grid HFSS variables are written on (see round4 in the
+   backend), so a filled limit is exactly the number that will be sent. */
+function rnd(x) { return Math.round(+x * 1e4) / 1e4; }
+
+/* What the row shows as 首步值, and what every batch action centres on.
+   Default = the value the PROJECT currently holds (so it is right before the
+   loop has moved anything and after a fresh connect), overridden by whatever
+   the user typed.  Reading the project value here is what keeps 首步值 and the
+   ± limits in agreement: they used to come from two different sources - the
+   box showed a frozen snapshot while 按 ± 值批量 filled from HFSS's live value
+   - and after the loop had moved a variable the two visibly disagreed. */
+function firstStepDefault(varName) {
+  if (!varName) return null;
+  const mine = hfssState.firstStep[varName];
+  if (mine != null && !Number.isNaN(mine)) return +mine;
+  const e = (hfssState.variables || {})[varName];
+  const x = (typeof e === "number") ? e : (e && e.value);
+  return (x == null || Number.isNaN(+x)) ? null : +x;
+}
+const KIND_LABEL = { res: "谐振", coup: "耦合", tap: "抽头" };
+
+/* ---------- step pages ------------------------------------------------ */
+function setPage(p) {
+  $("page-synth").hidden = (p !== "synth");
+  $("page-hfss").hidden = (p !== "hfss");
+  document.querySelectorAll("#stepbar button").forEach(b =>
+    b.classList.toggle("on", b.dataset.page === p));
+  const mt = $("mode-toggle");
+  if (mt) mt.style.display = (p === "synth") ? "" : "none";
+  if (p === "hfss") refreshLocked();
+}
+
+function fmtVal(v) {
+  return (v == null || !isFinite(+v)) ? "—" : (+v).toFixed(3);
+}
+
+async function refreshLocked() {
+  const r = state.result;
+  const box = $("locked-info");
+  const mhz = v => (v == null || !isFinite(+v)) ? "—" : (v / 1e6).toFixed(1);
+  let h = "";
+  if (r && r.ok) {
+    h += '<div class="locked-row"><span>阶数 N</span><b>' + r.order + '</b></div>'
+      + '<div class="locked-row"><span>回波损耗 RL</span><b>'
+      + (r.rl_db != null ? r.rl_db + " dB" : "—") + '</b></div>'
+      + '<div class="locked-row"><span>通带</span><b>' + mhz(r.f1) + ' – '
+      + mhz(r.f2) + ' MHz</b></div>'
+      + '<div class="locked-row"><span>f₀</span><b>'
+      + (r.f0 ? (r.f0 / 1e9).toFixed(4) + " GHz" : "—") + '</b></div>'
+      + '<div class="locked-row"><span>相对带宽 FBW</span><b>'
+      + fmtVal(r.fbw) + '</b></div>';
+  } else {
+    h = '<div class="none">还没有综合结果，请先回到步骤 ① 综合一次。</div>';
+  }
+  box.innerHTML = h;
+  await loadRoles();
+}
+
+async function loadRoles() {
+  try {
+    const j = await hfssApi({ action: "roles" });
+    if (!j.ok) {
+      hfssState.roles = null;
+      $("bind-wrap").innerHTML = '<div class="none">'
+        + (j.message || "无法读取角色列表") + '</div>';
+      return;
+    }
+    hfssState.roles = j.roles;
+    const note = $("locked-info");
+    if (note && j.locked_at) {
+      note.insertAdjacentHTML("beforeend",
+        '<div class="locked-row"><span>锁定时间</span><b>' + j.locked_at + '</b></div>');
+    }
+    $("bind-note").textContent = "共 " + j.roles.length + " 个自由度"
+      + "（谐振 " + j.roles.filter(r => r.kind === "res").length
+      + " · 耦合 " + j.roles.filter(r => r.kind === "coup").length
+      + " · 抽头 " + j.roles.filter(r => r.kind === "tap").length + "）";
+    if (hfssState.variables) renderBinding();
+  } catch (e) {
+    $("bind-wrap").innerHTML = '<div class="none">读取角色失败：' + e.message + '</div>';
+  }
+}
+
+/* ---------- role -> HFSS variable binding ------------------------------ */
+function autoGuess(role, names) {
+  const vs = hfssState.variables || {};
+  if (role.expect && names.indexOf(role.expect) >= 0) return role.expect;
+  for (const n of names) {
+    const v = vs[n];
+    if (!v) continue;
+    if (role.kind === "res" && v.role === "f" && v.index === role.index) return n;
+    if (role.kind === "coup" && v.role === "c" && v.index === role.index) return n;
+    if (role.kind === "tap" && v.role === "in" &&
+        (v.index === role.index || v.index === 0)) return n;
+  }
+  return "";
+}
+
+function renderBinding(force) {
+  const roles = hfssState.roles, vars = hfssState.variables;
+  if (!roles || !vars) return;
+  const names = Object.keys(vars).sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }));
+  const sel = cur => '<option value="">（不绑定）</option>' + names.map(n =>
+    '<option value="' + n + '"' + (n === cur ? " selected" : "") + '>'
+    + n + ' = ' + fmtVal(vars[n].value) + ' mm</option>').join("");
+  let h = '<table class="bind-tbl"><tr><th title="参与迭代">迭代</th>'
+        + '<th>自由度</th>'
+        + '<th>绑定的 HFSS 变量</th>'
+        + '<th title="本行所有步长 / 位移上限 / 上下限都对照它来定。默认是工程里的当前值，可以直接改。">首步值 mm</th>'
+        + '<th title="扰动探针步长：为了测 dS/dx 把它推动多远。不是位移限制。">探测步长 mm</th>'
+        + '<th title="每轮最多允许移动多远。留空=按求解需要走（并受「一轮最多移动半个带宽」保护）。">位移上限 mm</th>'
+        + '<th title="允许取值的范围。留空=不受这个约束。">下限 ~ 上限 mm</th></tr>';
+  roles.forEach(r => {
+    const cur = force ? autoGuess(r, names)
+                      : (hfssState.binding[r.key] || autoGuess(r, names));
+    hfssState.binding[r.key] = cur;
+    // per-variable bounds + step: blank = no limit / use the default step.
+    // All in mm, the unit the HFSS variables are in.
+    const lim = hfssState.limits[r.key] || {};
+    const on = hfssState.enabled[r.key] !== false;   // default: iterate
+    // 首步值: the project's current value until the user overrides it.  It is
+    // an INPUT, not read-only text - the value HFSS happens to hold is only the
+    // default, and "按 ± 值批量" must centre on whatever is in this box, or the
+    // limits it fills disagree with the number the row is showing.
+    const fs0 = firstStepDefault(cur);
+    h += '<tr><td class="ctr"><input type="checkbox" class="en" data-en="'
+      + r.key + '"' + (on ? " checked" : "") + ' title="不勾则锁住该几何"></td>'
+      + '<td><span class="bind-k ' + r.kind + '">'
+      + (KIND_LABEL[r.kind] || r.kind) + '</span> ' + r.label + '</td>'
+      + '<td><select data-role="' + r.key + '">' + sel(cur) + '</select></td>'
+      + '<td><input class="fs mono" type="number" step="0.001" data-fs="'
+      + r.key + '" value="' + (fs0 == null ? "" : fs0)
+      + '" placeholder="' + (cur ? "工程值" : "—") + '"' + (cur ? "" : " disabled")
+      + '></td>'
+      + '<td><input class="lim mono" type="number" step="0.01" min="0" data-st="'
+      + r.key + '" value="'
+      + (lim.step == null ? "" : lim.step) + '" placeholder="自动"></td>'
+      + '<td><input class="lim mono" type="number" step="0.01" min="0" data-cap="'
+      + r.key + '" value="'
+      + (lim.cap == null ? "" : lim.cap) + '" placeholder="不限"></td>'
+      + '<td style="white-space:nowrap">'
+      + '<input class="lim lim2 mono" type="number" step="0.01" data-lo="'
+      + r.key + '" value="' + (lim.lo == null ? "" : lim.lo)
+      + '" placeholder="—"> ~ <input class="lim lim2 mono" type="number"'
+      + ' step="0.01" data-hi="' + r.key + '" value="'
+      + (lim.hi == null ? "" : lim.hi) + '" placeholder="—"></td></tr>';
+  });
+  h += '</table>';
+  $("bind-wrap").innerHTML = h;
+  document.querySelectorAll("#bind-wrap select[data-role]").forEach(s =>
+    s.addEventListener("change", () => {
+      hfssState.binding[s.dataset.role] = s.value;
+      updateBindNote();
+    }));
+  // 首步值 is edited by hand; it is the reference for this row, not a limit,
+  // so it lives in firstStep rather than in limits.  Blank = fall back to the
+  // project value.
+  document.querySelectorAll("#bind-wrap input[data-fs]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const name = hfssState.binding[inp.dataset.fs];
+      const v = inp.value.trim();
+      if (!name) return;
+      if (v === "") {
+        delete hfssState.firstStep[name];
+        delete hfssState.fsEdited[name];   // back to: follow the project
+      } else if (isFinite(+v)) {
+        hfssState.firstStep[name] = +v;
+        hfssState.fsEdited[name] = true;
+      }
+      renderBinding();
+    });
+  });
+  document.querySelectorAll("#bind-wrap input.lim").forEach(inp => {
+    inp.addEventListener("change", () => {
+      readLimitInputs();
+      // keep the pair ordered so a typo cannot invert the allowed range
+      const box = hfssState.limits[limitKeyOf(inp)] || {};
+      if (box.lo != null && box.hi != null && box.lo > box.hi) {
+        const t = box.lo; box.lo = box.hi; box.hi = t;
+        renderBinding();
+      }
+    });
+  });
+  document.querySelectorAll("#bind-wrap input.en").forEach(cb =>
+    cb.addEventListener("change", () => {
+      hfssState.enabled[cb.dataset.en] = cb.checked;
+      renderBinding();
+    }));
+  updateBindNote();
+}
+
+function updateBindNote() {
+  const roles = hfssState.roles || [];
+  const bound = roles.filter(r => hfssState.binding[r.key]);
+  const locked = bound.filter(r => hfssState.enabled[r.key] === false).length;
+  const head = ($("bind-note").textContent || "").split(" · 已绑定")[0];
+  $("bind-note").textContent = head + " · 已绑定 " + bound.length
+    + "/" + roles.length
+    + (locked ? " · 锁定 " + locked + " 个" : "");
+}
+
+// which of the three numeric boxes is this input?
+function limitKeyOf(inp) {
+  return inp.dataset.lo ? inp.dataset.lo
+       : (inp.dataset.hi ? inp.dataset.hi
+       : (inp.dataset.cap ? inp.dataset.cap : inp.dataset.st));
+}
+function limitFieldOf(inp) {
+  return inp.dataset.lo ? "lo"
+       : inp.dataset.hi ? "hi"
+       : inp.dataset.cap ? "cap" : "step";
+}
+function readLimitInputs() {
+  document.querySelectorAll("#bind-wrap input.lim").forEach(inp => {
+    const box = hfssState.limits[limitKeyOf(inp)]
+                || (hfssState.limits[limitKeyOf(inp)] = {});
+    const f = limitFieldOf(inp), v = inp.value.trim();
+    if (v === "" || ((f === "step" || f === "cap") && !(+v > 0))) delete box[f];
+    else box[f] = +v;
+  });
+}
+
+function collectBinding() {
+  const act = {}, all = {}, binding = {}, limits = {}, steps = {},
+        step_caps = {};
+  readLimitInputs();
+  document.querySelectorAll("#bind-wrap select[data-role]").forEach(s => {
+    const key = s.dataset.role, v = s.value;
+    hfssState.binding[key] = v;
+    if (v && hfssState.variables && hfssState.variables[v]) {
+      binding[key] = v;
+      // every BOUND variable is written into HFSS, so the base run uses the
+      // geometry the user is looking at...
+      all[v] = hfssState.variables[v].value;
+      // ...but only the ENABLED ones are perturbed and stepped
+      if (hfssState.enabled[key] !== false) act[v] = all[v];
+    }
+  });
+  Object.keys(hfssState.limits).forEach(k => {
+    const box = hfssState.limits[k], b = binding[k];
+    if (!b) return;
+    if (box.lo != null || box.hi != null) limits[b] = [box.lo, box.hi];
+    // probe size and travel ceiling are DIFFERENT controls - see the note
+    // in _hfss_fit_auto.  Reusing one number for both is what stalled the loop.
+    if (box.step != null) steps[b] = box.step;
+    if (box.cap != null) step_caps[b] = box.cap;
+  });
+  return { active: Object.keys(act), variables: all, binding, limits, steps,
+           step_caps };
+}
+
+// mirror of gui_server.recommend_step - the button must fill the boxes before
+// the round trip, so the rule lives in both places (the backend test pins it)
+function recommendStep(v, lo, hi, dflt) {
+  // the bounds must NOT be abs()'d - a gap may run from -0.4 to 0.6
+  v = +v || 0;
+  let a = lo == null ? NaN : +lo, b = hi == null ? NaN : +hi;
+  if (!isNaN(a) && !isNaN(b) && a > b) { const t = a; a = b; b = t; }
+  let room = null;
+  if (!isNaN(a) && !isNaN(b)) {
+    room = Math.min(v - a, b - v);
+    if (!(room > 0)) room = (b - a) / 2;
+  } else if (!isNaN(a)) room = Math.abs(v - a);
+  else if (!isNaN(b)) room = Math.abs(b - v);
+  let step = (room != null && room > 0) ? 0.25 * room
+            : (Math.abs(v) > 1e-9 ? 0.05 * Math.abs(v) : (+dflt || 0.5));
+  step = Math.max(step, 0.002);
+  return Math.round(step * 1e4) / 1e4;
+}
+
+// "fill every bound variable with value +- delta"
+function bindFillLimits() {
+  const d = +($("bind-delta").value || 0);
+  if (!(d > 0)) { showBanner("err", "请先填一个大于 0 的对称值"); return; }
+  readLimitInputs();
+  let n = 0;
+  (hfssState.roles || []).forEach(r => {
+    const name = hfssState.binding[r.key];
+    if (!name) return;
+    // Centre on the 首步值 the row is SHOWING, not on whatever HFSS happens to
+    // hold right now.  Those differ as soon as the loop has moved a variable,
+    // and that is exactly the "in1/in2 对不上" symptom: the limits were filled
+    // around the live value while the table still displayed the first-step one.
+    const v = firstStepDefault(name);
+    if (v == null) return;
+    const box = hfssState.limits[r.key] || (hfssState.limits[r.key] = {});
+    // a variable the user has deliberately clamped on one side keeps that side
+    box.lo = (box.lo == null) ? rnd(v - d) : Math.max(box.lo, rnd(v - d));
+    box.hi = (box.hi == null) ? rnd(v + d) : Math.min(box.hi, rnd(v + d));
+    n++;
+  });
+  renderBinding();
+  showBanner("ok", "已按首步值 ±" + d + " mm 填了 " + n + " 个变量的上下限");
+}
+
+function bindRecommendSteps() {
+  readLimitInputs();
+  const dflt = +($("hfss-h").value || 0.5);
+  let n = 0;
+  (hfssState.roles || []).forEach(r => {
+    const name = hfssState.binding[r.key];
+    if (!name) return;
+    const v = firstStepDefault(name);
+    if (v == null) return;
+    const box = hfssState.limits[r.key] || (hfssState.limits[r.key] = {});
+    // The PROBE size: big enough that the measured dS/dx clears the solver's
+    // own numerical noise, small enough to stay in the linear region.  It is
+    // deliberately NOT the travel ceiling - a 0.1 mm probe on a resonator
+    // needing 0.33 mm of correction must not cap that correction at 0.1 mm.
+    box.step = recommendStep(v, box.lo, box.hi, dflt);
+    n++;
+  });
+  renderBinding();
+  showBanner("ok", "已为 " + n + " 个变量填入推荐探测步长（可用范围的 1/4）。"
+    + "它只用于测灵敏度，不限制每轮位移。");
+}
+
+/* Bulk probe-step editing.  Per-variable boxes stay editable - this only fills
+   them in one go, which is the part that is tedious at 17 variables.  Scoped by
+   family because the three families want steps an order of magnitude apart:
+   a resonator is ~2.5 mm long and wants ~0.05 mm, a coupling iris is ~0.1 mm
+   and wants ~0.02 mm, and one number for all of them is wrong for two. */
+function bindSetSteps(clearIt) {
+  const v = +($("bind-step-val").value || 0);
+  const scope = $("bind-step-scope").value;
+  const field = ($("bind-step-field") && $("bind-step-field").value) || "step";
+  const label = field === "cap" ? "位移上限" : "探测步长";
+  if (!clearIt && !(v > 0)) {
+    showBanner("err", "请先填一个大于 0 的数值（mm）"); return;
+  }
+  readLimitInputs();
+  let n = 0;
+  (hfssState.roles || []).forEach(r => {
+    const name = hfssState.binding[r.key];
+    if (!name) return;
+    if (scope !== "all" && r.kind !== scope) return;
+    const box = hfssState.limits[r.key] || (hfssState.limits[r.key] = {});
+    if (clearIt) delete box[field];
+    else box[field] = rnd(v);
+    n++;
+  });
+  renderBinding();
+  if (!n) {
+    showBanner("err", "没有命中任何已绑定的变量（检查作用范围）");
+    return;
+  }
+  const what = ({ all: "全部", res: "谐振器", coup: "耦合窗",
+                  tap: "抽头/端口" })[scope] || scope;
+  showBanner("ok", clearIt
+    ? "已清空 " + n + " 个变量的" + label + "（" + what + "）"
+      + (field === "cap" ? "，回到留空＝不限制每轮位移"
+                         : "，回到留空＝后端自动推荐")
+    : "已把 " + what + " 的 " + n + " 个变量" + label + "批量设为 " + v + " mm");
+}
+
+async function saveBinding() {
+  const col = collectBinding();
+  if (!col.active.length) {
+    showBanner("err", "还没有绑定任何变量"); return;
+  }
+  try {
+    const j = await hfssApi({
+      action: "bind", binding: col.binding,
+      limits: col.limits, steps: col.steps, enabled: hfssState.enabled,
+      project: $("hfss-project").value.trim(),
+      design: $("hfss-design").value.trim(),
+      solution: $("hfss-solution").value.trim()
+    });
+    if (!j.ok) { showBanner("err", j.message || "保存失败"); return; }
+    showBanner("ok", "已保存 " + j.n_bound + " 条绑定（按工程+design 记住）");
+  } catch (e) {
+    showBanner("err", "保存绑定异常: " + e.message);
+  }
+}
+
+async function loadSavedBinding() {
+  try {
+    const j = await hfssApi({ action: "bindings" });
+    if (!j.ok) return;
+    const key = $("hfss-project").value.trim() + "|" + $("hfss-design").value.trim();
+    const rec = (j.bindings || {})[key];
+    if (rec && rec.binding) {
+      hfssState.binding = Object.assign({}, rec.binding);
+      if (rec.solution) $("hfss-solution").value = rec.solution;
+      // the per-role knobs came with it
+      hfssState.limits = Object.assign({}, rec.limits || {});
+      Object.keys(hfssState.limits).forEach(k => {
+        const b = hfssState.limits[k];
+        if (Array.isArray(b)) hfssState.limits[k] = { lo: b[0], hi: b[1] };
+      });
+      hfssState.enabled = Object.assign({}, rec.enabled || {});
+      if (rec.steps) Object.keys(rec.steps).forEach(k => {
+        const box = hfssState.limits[k] || (hfssState.limits[k] = {});
+        box.step = rec.steps[k];
+      });
+      renderBinding();
+      showBanner("ok", "已带出上次保存的绑定（" + rec.saved_at + "）");
+    }
+  } catch (e) { /* ignore */ }
+}
+
+async function hfssPickProjects() {
+  const btn = $("hfss-pick"); btn.disabled = true;
+  try {
+    const j = await hfssApi({ action: "projects" });
+    if (!j.ok || !(j.projects || []).length) {
+      showBanner("warn", j.message || j.hint || "没读到运行中的 AEDT 工程");
+      return;
+    }
+    hfssState.projects = j.projects;
+    const sel = $("hfss-projlist");
+    sel.innerHTML = j.projects.map((p, i) => '<option value="' + i + '">'
+      + p.name + (p.path ? "  —  " + p.path : "") + '</option>').join("");
+    $("hfss-pickwrap").style.display = "block";
+    sel.onchange = () => {
+      const p = hfssState.projects[+sel.value];
+      if (!p) return;
+      if (p.path) $("hfss-project").value = p.path;
+      const ds = p.designs || [];
+      if (ds.length && ds.indexOf($("hfss-design").value) < 0) {
+        $("hfss-design").value = ds.indexOf("HFSSDesign1") >= 0
+          ? "HFSSDesign1" : ds[0];
+      }
+    };
+    sel.onchange();
+    showBanner("ok", "检测到 " + j.projects.length
+      + " 个工程——请确认选中的正是你要调的那个");
+  } catch (e) {
+    showBanner("err", "读取工程列表异常: " + e.message);
+  } finally { btn.disabled = false; }
+}
+
+async function hfssScanProjects() {
+  const btn = $("hfss-scan"); btn.disabled = true;
+  try {
+    const j = await hfssApi({ action: "scan" });
+    if (!j.ok || !(j.files || []).length) {
+      showBanner("warn", j.message || ("没有扫描到 .aedt（" + (j.dir || "") + "）"));
+      return;
+    }
+    const sel = $("hfss-projlist");
+    sel.innerHTML = j.files.map((p, i) => '<option value="' + i + '">'
+      + p + '</option>').join("");
+    hfssState.projects = j.files.map(p => ({ name: p.split(/[\\/]/).pop(), path: p }));
+    $("hfss-pickwrap").style.display = "block";
+    sel.onchange = () => {
+      const p = hfssState.projects[+sel.value];
+      if (p && p.path) $("hfss-project").value = p.path;
+    };
+    sel.onchange();
+    showBanner("ok", "扫描到 " + j.files.length + " 个工程文件");
+  } catch (e) {
+    showBanner("err", "扫描异常: " + e.message);
+  } finally { btn.disabled = false; }
+}
+
+async function hfssApi(payload, opts) {
+  return await postJson("/api/hfss", payload, opts);
+}
+
+// One place every POST goes through.  Reading the body as text and parsing it
+// ourselves is deliberate: `r.json()` on a non-JSON reply throws
+// "Unexpected end of JSON input", which says nothing about what happened.  A
+// round costs two real HFSS solves, so the answers that actually occur are
+// "nothing came back at all" (connection abandoned / proxy in between) and
+// "HTML came back" (server error page) - and the user needs to be told which.
+async function postJson(url, payload, opts) {
+  let r, txt = "";
+  try {
+    r = await fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: (opts && opts.signal) || undefined
+    });
+    txt = await r.text();
+  } catch (e) {
+    if (e && e.name === "AbortError") throw e;      // caller knows about this
+    throw new Error("无法连接本地服务（" + (e.message || e)
+      + "）——服务进程可能已退出，请重启 GUI 服务后重试");
+  }
+  if (!txt) {
+    throw new Error("服务返回空响应（HTTP " + r.status + "）："
+      + (r.status >= 500 ? "后端处理这一请求时出错，请看服务端日志"
+                         : "连接很可能已被中断（页面刷新或停止）")
+      + "。注意 HFSS 里那一轮求解可能仍在跑");
+  }
+  let j;
+  try {
+    j = JSON.parse(txt);
+  } catch (e) {
+    throw new Error("服务返回的不是 JSON（HTTP " + r.status + "）："
+      + txt.slice(0, 140));
+  }
+  if (!j || typeof j !== "object") {
+    throw new Error("服务返回了意外的响应格式：" + txt.slice(0, 140));
+  }
+  return j;
+}
+
+function hfssSetStatus(txt, cls) {
+  const el = $("hfss-status");
+  el.textContent = txt;
+  el.className = "hfss-stat" + (cls ? " " + cls : "");
+}
+
+async function hfssConnect() {
+  const btn = $("hfss-connect"); btn.disabled = true; const old = btn.textContent;
+  btn.textContent = "连接中…";
+  hfssSetStatus("正在连接 AEDT …");
+  try {
+    const j = await hfssApi({
+      action: "connect",
+      project: $("hfss-project").value.trim() || null,
+      design: $("hfss-design").value.trim() || null
+    });
+    if (!j.ok) {
+      // `message` is what handlers are supposed to return; `error` is what the
+      // server's generic catch-all used to return, which reached the page as
+      // "HFSS 连接失败: " with nothing after the colon.
+      const why = j.message || j.error || j.hint || "未知原因（看服务端日志）";
+      hfssSetStatus(why, "err");
+      showBanner("err", "HFSS 连接失败: " + why); return;
+    }
+    hfssState.connected = true;
+    if (j.design) $("hfss-design").value = j.design;
+    if (j.project) $("hfss-project").value = j.project;
+    if (j.setups && j.setups.length) {
+      hfssState.setups = j.setups;
+      const s0 = j.setups[0], sw = (s0.sweeps || [])[0] || "";
+      if (!$("hfss-solution").value.trim()) {
+        $("hfss-solution").value = sw ? (s0.name + " : " + sw) : s0.name;
+      }
+    }
+    hfssState.variables = j.variables || null;
+    // the geometry as we found it is the reference the step sizes are read
+    // against; starting a loop re-freezes it
+    snapshotFirstStep(hfssState.variables);
+    hfssSetStatus("已连接 — " + (j.design || "?") + "（"
+      + Object.keys(j.variables || {}).length + " 个变量）", "ok");
+    showBanner("ok", "已连接 HFSS：" + (j.project || "当前工程")
+      + " / " + (j.design || ""));
+    if (hfssState.variables) renderHfssVars(hfssState.variables);
+    await loadSavedBinding();
+    await loadRoles();
+    if (hfssState.variables && hfssState.roles) renderBinding();
+  } catch (e) {
+    hfssSetStatus("连接异常: " + e.message, "err");
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+async function hfssDisconnect() {
+  const btn = $("hfss-disconnect"); if (btn) btn.disabled = true;
+  try {
+    const j = await hfssApi({ action: "disconnect" });
+    hfssState.connected = false;
+    hfssState.variables = null;
+    hfssSetStatus("已断开 — AEDT 会话已释放", "");
+    const vw = $("hfss-varwrap");
+    if (vw) vw.innerHTML = '<div class="none">已断开连接。</div>';
+    const vc = $("hfss-varcount"); if (vc) vc.textContent = "";
+    showBanner("ok", (j && j.ok !== false)
+      ? "已断开 HFSS 连接，工程占用已释放" : (j && j.message) || "断开完成");
+  } catch (e) {
+    hfssSetStatus("断开异常: " + e.message, "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Closing the tab must not leave the AEDT desktop holding the project.  The
+// server keeps running in the background, so without this the next person to
+// open the project finds it "in use".  sendBeacon survives page teardown
+// (a plain fetch would be cancelled).
+function hfssReleaseOnExit() {
+  try {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon("/api/hfss", new Blob(
+        [JSON.stringify({ action: "disconnect" })],
+        { type: "application/json" }));
+    }
+  } catch (e) { /* best effort - the server side idle watchdog is the backstop */ }
+}
+window.addEventListener("pagehide", hfssReleaseOnExit);
+
+async function hfssReadVars() {
+  try {
+    const j = await hfssApi({ action: "variables" });
+    if (!j.ok) { showBanner("err", j.message || "读取变量失败"); return; }
+    // the parent's AEDT grip was stale and a child re-read rescued the list
+    if (j.recovered && j.message) showBanner("warn", j.message);
+    hfssState.variables = j.variables;
+    renderHfssVars(j.variables);
+    if (hfssState.roles) renderBinding();
+  } catch (e) {
+    showBanner("err", "读取变量异常: " + e.message);
+  }
+}
+
+const ROLE_KIND = { f: "谐振", c: "耦合", in: "端口" };
+
+function renderHfssVars(vars) {
+  const wrap = $("hfss-varwrap");
+  const names = Object.keys(vars).sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }));
+  if (!names.length) {
+    wrap.innerHTML = '<div class="none">该 design 没有设计变量</div>';
+    return;
+  }
+  let h = "";
+  names.forEach(n => {
+    const v = vars[n];
+    const k = v.role === "f" ? "res" : v.role === "c" ? "coup"
+            : v.role === "in" ? "tap" : "";
+    h += '<div class="hfss-vrow"><span class="vn">' + n + '</span>'
+      + '<span class="vv">' + fmtVal(v.value) + ' mm</span>'
+      + (k ? '<span class="bind-k ' + k + '">' + ROLE_KIND[v.role] + '</span>'
+            : '<span class="vv">未分类</span>')
+      + '</div>';
+  });
+  wrap.innerHTML = h;
+  const cnt = $("hfss-varcount");
+  if (cnt) {
+    cnt.textContent = names.length + " 个变量"
+      + (hfssState.setups && hfssState.setups.length
+         ? " · " + hfssState.setups.map(s => s.name).join(", ") : "");
+  }
+}
+
+function solutionParts() {
+  const s = ($("hfss-solution").value || "Setup1 : Sweep").split(":");
+  return { setup: (s[0] || "Setup1").trim(),
+           sweep: (s[1] || "Sweep").trim() };
+}
+
+$("run").addEventListener("click", run);
+$("run-diplexer").addEventListener("click", runDiplexer);
+["d1-order", "d2-order"].forEach(id =>
+  $(id).addEventListener("input", () => {
+    if (state.mode === "diplexer") { renderDipZeros(1); renderDipZeros(2); }
+    debouncedRun();
+  }));
+["d1-rl", "d1-f1", "d1-f2", "d2-rl", "d2-f1", "d2-f2",
+ "d-span", "d-qu"].forEach(id =>
+  $(id).addEventListener("input", debouncedRun));
+$("d1-add-zero").addEventListener("click", () => dipAddZero(1));
+$("d2-add-zero").addEventListener("click", () => dipAddZero(2));
+$("d-topology").addEventListener("change", runDiplexer);
+$("d-show-loss").addEventListener("change", drawChart);
+document.querySelectorAll("#mode-toggle button").forEach(b =>
+  b.addEventListener("click", () => setMode(b.dataset.mode)));
+$("add-zero").addEventListener("click", () => {
+  const maxN = Math.max(0, +$("order").value - 2);
+  const bp = bandParams();
+  if (!isFinite(bp.f0) || !(bp.fbw > 0)) {
+    showBanner("err", "请先填写有效的通带边频 f₁ / f₂");
+    return;
+  }
+  let fM = state.zerosF.length ? Math.abs(state.zerosF[state.zerosF.length - 1])
+                             : omegaToF(1.8, bp) / 1e6;
+  if (!isFinite(fM)) fM = 2500;
+  if ($("sym").checked) {
+    if (state.zerosF.length + 2 > maxN) return;
+    state.zerosF.push(+Math.abs(fM).toFixed(1),
+                     +(bp.f0 * bp.f0 / (Math.abs(fM) * 1e6) / 1e6).toFixed(1));
+    state.pairs.push({ i: "", j: "" }, { i: "", j: "" });
+  } else {
+    if (state.zerosF.length + 1 > maxN) return;
+    state.zerosF.push(+Math.abs(fM).toFixed(1));
+    state.pairs.push({ i: "", j: "" });
+  }
+  renderZeros(); run();
+});
+["order", "rl", "f1", "f2", "df1", "df2", "span"].forEach(id =>
+  $(id).addEventListener("input", () => { renderZeros(); debouncedRun(); }));
+$("qu").addEventListener("input", debouncedRun);
+$("add-spec").addEventListener("click", () => {
+  const bp = bandParams();
+  const hi = (bp.f0 + bp.bw / 2) / 1e6;
+  const f1 = isFinite(hi) ? Math.round(hi * 1.06) : 2400;
+  state.specs.push({ f1: String(f1), f2: "", db: "40" });
+  renderSpecs(); run();
+});
+$("optimize").addEventListener("click", optimizeZeros);
+$("explore").addEventListener("click", runExplore);
+$("explore-close").addEventListener("click", () => {
+  $("explore-card").classList.remove("on");
+});
+$("show-loss").addEventListener("change", () => drawChart());
+document.querySelectorAll(".tabs button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    state.tab = b.dataset.tab; state.hover = null;
+    $("tip").style.display = "none";
+    drawChart();
+  });
+});
+$("chart").addEventListener("mousemove", chartHover);
+$("chart").addEventListener("mousedown", ev => {
+  const r = $("chart").getBoundingClientRect();
+  const t = nearTz(ev.clientX - r.left, ev.clientY - r.top);
+  if (t) { state.drag = t; ev.preventDefault(); }
+});
+window.addEventListener("mouseup", () => {
+  if (state.drag) { state.drag = null; run(); }       // full synthesis on release
+});
+$("chart").addEventListener("mouseleave", () => {
+  if (state.drag) { state.drag = null; run(); }
+  state.hover = null; $("tip").style.display = "none"; drawChart();
+});
+$("csv").addEventListener("click", downloadCsv);
+
+/* ---------------- VFSp extraction card (v3 rewrite) ---------------- */
+/* fitted-model vs measured-s2p comparison chart (same drawing style as the
+   synthesis page-1 chart) */
+let exCurves = null;
+function drawExChart() {
+  const wrap = $("ex-chart-wrap");
+  if (!wrap || wrap.hidden) return;
+  const C = exCurves;
+  if (!C || !C.fit_freq_ghz || C.fit_freq_ghz.length < 2) return;
+  const [ctx, W, H] = setup($("ex-chart"));
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 52, r: 14, t: 14, b: 32 };
+  const x0 = pad.l, x1 = W - pad.r, y0 = pad.t, y1 = H - pad.b;
+  const f = C.fit_freq_ghz, fmin = f[0], fmax = f[f.length - 1];
+  const X = v => x0 + (v - fmin) / (fmax - fmin) * (x1 - x0);
+  /* fixed axis like the synthesis chart: x = f0 ± 2·BW (4×BW span, the
+     server clips the curves to it), y = 0 … −90 dB */
+  const ymin = -90, ymax = 0;
+  const Y = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+  const series = [
+    { d: C.meas_s21_db, c: "#9ca3af", w: 1.0, n: "S21 实测" },
+    { d: C.meas_s11_db, c: "#93c5fd", w: 1.0, n: "S11 实测" },
+    { d: C.fit_s21_db,  c: "#dc2626", w: 1.6, n: "S21 拟合" },
+    { d: C.fit_s11_db,  c: "#2563eb", w: 1.4, n: "S11 拟合" }];
+
+  /* passband shading (f0/bw ride along with the curves payload) */
+  if (C.f0 && C.bw) {
+    ctx.fillStyle = "rgba(37,99,235,.05)";
+    const a = X(C.f0 / 1e9 - C.bw / 2e9), b = X(C.f0 / 1e9 + C.bw / 2e9);
+    ctx.fillRect(a, y0, b - a, y1 - y0);
+  }
+
+  /* grid + ticks */
+  const fx = niceTicks(fmin, fmax, 8);
+  ctx.strokeStyle = "#eceef1"; ctx.lineWidth = 1;
+  ctx.font = "11px system-ui"; ctx.fillStyle = "#6b7280";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of fx.ticks) {
+    const x = X(t);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(fmtTick(t, fx.step), x, y1 + 7);
+  }
+  const fy = niceTicks(ymin, ymax, 8);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of fy.ticks) {
+    const y = Y(t);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(fmtTick(t, fy.step), x0 - 7, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.fillText("频率 (GHz)", (x0 + x1) / 2, y1 + 21);
+  ctx.save();
+  ctx.translate(12, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = "middle";
+  ctx.fillText("dB", 0, 0);
+  ctx.restore();
+  ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+
+  /* curves: measured under, fitted over */
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+    ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    for (let i = 0; i < f.length; i++) {
+      const yv = Math.max(ymin, Math.min(ymax, s.d[i]));
+      const px = X(f[i]), py = Y(yv);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* legend */
+  ctx.font = "11.5px system-ui"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  let lx = x0 + 12;
+  for (const s of series) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(lx, y0 + 10); ctx.lineTo(lx + 18, y0 + 10);
+    ctx.stroke();
+    ctx.fillStyle = "#374151";
+    ctx.fillText(s.n, lx + 23, y0 + 10);
+    lx += 23 + ctx.measureText(s.n).width + 18;
+  }
+}
+$("ex-winmode").addEventListener("change", () => {
+  $("ex-win-custom").hidden = $("ex-winmode").value !== "custom";
+});
+$("ex-method").addEventListener("change", () => {
+  const fvc = $("ex-method").value === "afvc" || $("ex-method").value === "dzsp";
+  $("ex-fvc-wrap").hidden = !fvc;
+  $("ex-pole-wrap").hidden = !fvc;
+});
+$("ex-run").addEventListener("click", async () => {
+  const box = $("ex-result");
+  box.innerHTML = '<span style="color:#64748b">提取中…</span>';
+  const body = { action: "extract", s2p_path: $("ex-path").value.trim(),
+                 method: $("ex-method").value,
+                 deembed: $("ex-deembed").checked };
+  if ($("ex-winmode").value === "custom") {
+    body.fit_window = [+$("ex-w1").value, +$("ex-w2").value];
+  }
+  if ($("ex-method").value === "afvc" || $("ex-method").value === "dzsp") {
+    body.fvc_edges = $("ex-fvc").value.trim();
+    // the full bypass list from the synthesis page (zero-path pairs)
+    body.pair_edges = (state.pairs || [])
+      .filter(pr => pr && +pr.i > 0 && +pr.j > 0)
+      .map(pr => [Math.min(+pr.i, +pr.j), Math.max(+pr.i, +pr.j)]);
+    const ph = parseFloat($("ex-pole").value);
+    if (isFinite(ph) && ph !== 0) body.pole_hint = ph;
+  }
+  try {
+    const j = await postJson("/api/hfss", body);
+    if (!j.ok) { box.innerHTML = '<span style="color:#b91c1c">' +
+      (j.message || "提取失败") + "</span>"; return; }
+    const n2 = j.shape[0];
+    const mc = j.matrix_c;                       // [re, im] row-major
+    let t = '<table class="cmp-table"><tr><th></th>';
+    for (let c = 0; c < n2; c++)
+      t += "<th>" + (c === 0 ? "S" : c === n2 - 1 ? "L" : c) + "</th>";
+    t += "</tr>";
+    for (let r = 0; r < n2; r++) {
+      t += "<tr><th>" + (r === 0 ? "S" : r === n2 - 1 ? "L" : r) + "</th>";
+      for (let c = 0; c < n2; c++) {
+        const re = mc[r * n2 + c][0], im = mc[r * n2 + c][1];
+        const v = Math.abs(im) < 1e-9 ? re.toFixed(4)
+          : re.toFixed(3) + (im >= 0 ? "+" : "") + im.toFixed(3) + "j";
+        t += "<td>" + v + "</td>";
+      }
+      t += "</tr>";
+    }
+    t += "</table>";
+    const tz = (j.tz || []).map(p => p[1].toFixed(2) + "j").join(",  ");
+    const qu = (j.qu || []).map(q => q == null ? "—" : Math.round(q).toLocaleString()).join(", ");
+    let fvcHtml = "";
+    if (j.fvc && j.fvc.length) {
+      const isD = j.fvc_model === "dzsp";
+      const Msyn = state.result && state.result.matrix;
+      let ft = '<table class="cmp-table" style="margin-top:4px"><tr><th>频变耦合</th>'
+        + (isD ? '<th>K</th><th>Ω<sub>z</sub>（零点）</th>' : '<th>M<sub>d</sub></th><th>M<sub>p</sub></th>')
+        + '<th>Ω<sub>r</sub>（谐振）</th><th>M(0) 有效</th><th>ΔM vs 综合</th><th>耦合零点</th></tr>';
+      j.fvc.forEach(e => {
+        const f3 = v => (v == null ? "—" : (v >= 0 ? "+" : "") + v.toFixed(4));
+        const pr = e.edge.split("-").map(Number);
+        let dHtml = "—";
+        if (Msyn && Msyn.length > Math.max(pr[0], pr[1])
+            && isFinite(e.m_eff0)) {
+          const dm = e.m_eff0 - Msyn[pr[0]][pr[1]];
+          dHtml = "<b style='color:" + (Math.abs(dm) < 0.01 ? "#047857" : "#b45309")
+            + "'>" + (dm >= 0 ? "+" : "") + dm.toFixed(4) + "</b>";
+        }
+        ft += "<tr><td><b>" + e.edge.replace(/-/g, "–") + "</b></td>"
+          + (isD ? "<td>" + f3(e.k) + "</td><td>" + f3(e.omz) + "</td>"
+                 : "<td>" + f3(e.md) + "</td><td>" + f3(e.mp) + "</td>")
+          + "<td>" + f3(e.omr) + "</td>"
+          + "<td><b>" + f3(e.m_eff0) + "</b></td><td>" + dHtml + "</td>"
+          + "<td>" + (e.zeros || "—") + "</td></tr>";
+      });
+      ft += "</table>";
+      fvcHtml = '<div style="margin-top:6px"><b>频变耦合拟合</b>（'
+        + (isD ? "DZSP 桥 T 网络，Sandhu et al. TMTT 2024：M(Ω)=M₀+K(Ω²+Ω<sub>z</sub>²)/(Ω−Ω<sub>r</sub>)，零点锚定实测传输零点"
+               : "AFVC 任意频变电抗耦合，Mul et al. TMTT 2021：M(Ω)=M₀+M<sub>d</sub>·Ω+M<sub>p</sub>/(Ω−Ω<sub>r</sub>)")
+        + "）：</div>" + ft
+        + '<div style="color:#64748b; margin-top:2px">调谐时只比对<b>M(0) 有效'
+        + '</b>（=M₀−M<sub>p</sub>/Ω<sub>r</sub>，带心等效耦合）：ΔM 列即该耦合'
+        + '相对综合目标的纠偏量，正常映射到绑定几何即可；K、Ω<sub>z</sub>、Ω<sub>r</sub> '
+        + '是耦合结构（谐振缝/销钉）的<b>诊断量</b>，不对应新的可调元件——'
+        + '|Ω<sub>r</sub>| 越小谐振越贴近通带、频变越强，常数 M 模型在此失真，'
+        + 'DZSP/AFVC 的价值就是给出正确的 M(0) 防止调偏。</div>';
+    }
+    const rmsCol = j.rms_inband > 0.05 ? "#b91c1c" : "#111827";
+    const warnHtml = j.passive === false
+      ? '<div style="margin-top:6px; color:#b91c1c; background:#fef2f2; '
+        + 'border:1px solid #fecaca; padding:4px 8px; border-radius:4px">'
+        + '<b>⚠ 拟合模型非无源</b>（S21 拟合 &gt; 0 dB，见图中带外上翘）：'
+        + '矩阵出现大复数项，本次提取不可信。常数 M 模型对频变耦合数据会这样'
+        + '失效——请改用 DZSP/AFVC，或检查阶数/零点数/拟合范围。</div>'
+      : "";
+    box.innerHTML =
+      warnHtml +
+      '<div style="margin-top:6px"><b>提取方法</b>：' + j.method +
+      "　<b>带内 |S21| rms</b>： <span style='color:" + rmsCol + "'>" +
+      j.rms_inband.toFixed(4) + "</span>" +
+      "　<b>迭代</b>： " + j.iters + "</div>" +
+      '<div style="margin-top:4px"><b>传输零点（jΩ）</b>：' + tz + "</div>" +
+      '<div style="margin-top:2px"><b>Qu（均匀）</b>：' + qu + "</div>" +
+      '<div style="margin-top:2px"><b>失谐 δ</b>：' +
+      (j.detune || []).map(v => v.toFixed(3)).join(", ") + "</div>" +
+      fvcHtml +
+      '<div style="overflow:auto; max-height:340px; margin-top:6px">' + t + "</div>";
+    if (j.curves && j.curves.fit_freq_ghz && j.curves.fit_freq_ghz.length > 1) {
+      exCurves = j.curves;
+      exCurves.f0 = j.f0; exCurves.bw = j.bw;
+      $("ex-chart-wrap").hidden = false;
+      drawExChart();
+    } else {
+      exCurves = null;
+      $("ex-chart-wrap").hidden = true;
+    }
+  } catch (e) {
+    box.innerHTML = '<span style="color:#b91c1c">请求失败：' + e + "</span>";
+  }
+});
+$("hfss-connect").addEventListener("click", hfssConnect);
+$("hfss-disconnect").addEventListener("click", hfssDisconnect);
+$("hfss-vars").addEventListener("click", hfssReadVars);
+$("hfss-pick").addEventListener("click", hfssPickProjects);
+$("hfss-scan").addEventListener("click", hfssScanProjects);
+$("bind-save").addEventListener("click", saveBinding);
+$("bind-fill").addEventListener("click", bindFillLimits);
+$("bind-recommend").addEventListener("click", bindRecommendSteps);
+$("bind-step-set").addEventListener("click", () => bindSetSteps(false));
+$("bind-step-clear").addEventListener("click", () => bindSetSteps(true));
+$("bind-auto").addEventListener("click", () => {
+  if (!hfssState.roles || !hfssState.variables) {
+    showBanner("err", "需要先综合一次并连接 HFSS，才能自动匹配"); return;
+  }
+  renderBinding(true);
+  showBanner("ok", "已按变量命名自动匹配（仍可手动改）");
+});
+document.querySelectorAll("#stepbar button").forEach(b =>
+  b.addEventListener("click", () => setPage(b.dataset.page)));
+$("locked-back").addEventListener("click", () => setPage("synth"));
+window.addEventListener("resize", () => { drawChart(); drawExChart(); });
+
+function dl(name, csv) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+
+/* ---------- project wiring ---------- */
+$("proj-save").addEventListener("click", saveProject);
+$("proj-load").addEventListener("click", loadProject);
+$("proj-del").addEventListener("click", deleteProject);
+$("proj-name").addEventListener("input", () => updateProjNote());
+["show-loss", "sym", "il-mode"].forEach(id =>
+  $(id).addEventListener("change", saveDraft));
+
+/* ---------- start: restore the local draft, then synthesise ---------- */
+renderZeros();
+renderSpecs();
+const draft = restoreDraft();
+let restored = false;
+if (draft && draft.project) {
+  restored = applyProject(draft.project);
+  if (draft.name) $("proj-name").value = draft.name;
+}
+try {
+  const cur = localStorage.getItem(CUR_KEY);
+  if (cur && !$("proj-name").value) $("proj-name").value = cur;
+} catch (e) {}
+refreshProjects();
+updateProjNote();
+(async () => {
+  await run();
+  if (restored)
+    showBanner("ok", "已恢复上次未保存的编辑（浏览器本地草稿）");
+})();
+
+/* debug / smoke-test hook (harmless in production) */
+window.filterstudio = { postJson,
+                        state, buildBody, bandParams, fToOmega, omegaToF,
+                        updateMetrics, renderSpecs, optimizeZeros,
+                        collectProject, applyProject, saveProject,
+                        refreshProjects, runExplore, applyCandidate,
+                        setMode, buildDiplexerBody, runDiplexer,
+                        renderDipZeros, dipAddZero, dipChBp, fastRunDiplexer,
+                        setPage, refreshLocked, loadRoles, renderBinding,
+                        bindFillLimits, bindSetSteps, bindRecommendSteps,
+                        firstStepDefault, firstStepOf, rnd,
+                        collectBinding, autoGuess, solutionParts, hfssState,
+                        recommendStep,
+                        hfssDisconnect, hfssReleaseOnExit, hfssReadVars,
+                        snapshotFirstStep,
+                        loadSavedBinding, saveBinding };
+</script>
+</body>
+</html>

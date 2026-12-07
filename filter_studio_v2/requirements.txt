@@ -1,0 +1,19 @@
+# filter_studio 运行依赖
+
+# `filtersyn` 本体（Web 服务端 + 综合内核 + HFSS 闭环）只依赖 numpy：
+# 作图、JSON、HTTP 全部用标准库手写，内网可直接部署。
+
+# 上限 <2.3 是硬性要求，不是保守：numpy 2.5.x 在本项目的负载下（LM 雅可比、
+# 双工器扫频 —— 成千上万次很小的 np.linalg.inv）会段错误 exit 139，或者更糟，
+# 静默损坏内存（曾出现 `enumerate` 对象跑到本应是 int 下标的位置，结果漂移
+# 且不报错）。tests/test_env.py 把这个约束变成一次显式的失败。
+numpy>=1.26,<2.3
+
+# 跑测试需要：
+pytest>=8.0
+
+# 可选 —— 只有 examples/synth_demo.py 画图用得到。
+# 运行 Web 工具、跑测试、连 HFSS 都不需要它。
+# matplotlib>=3.8
+
+# 注意：scipy 本项目完全不用（线性代数全部自写以保证零依赖部署），不要装。

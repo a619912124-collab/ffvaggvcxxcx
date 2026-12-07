@@ -1,0 +1,4047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZ Studio — 零极点综合</title>
+<style>
+:root {
+  --bg: #f3f4f6; --panel: #fff; --line: #e2e5ea;
+  --txt: #1a202c; --muted: #6b7280;
+  --acc: #1d4ed8; --acc-dark: #1e3a8a;
+  --s21: #dc2626; --s11: #2563eb; --pole: #7c3aed;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  min-height: 100%; display: flex; flex-direction: column;
+  font: 13px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--txt);
+}
+header {
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line);
+}
+header h1 { font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+header h1 .beta { color: var(--acc); font-size: 11px; font-weight: 600;
+  vertical-align: super; letter-spacing: .04em; }
+header .sub { color: var(--muted); font-size: 12px; }
+header .spacer { margin-left: auto; }header .tag {
+  font-size: 11.5px; color: #475569; border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; background: #f8fafc;
+}
+/* 顶部分页导航 */
+nav.pages { display: flex; gap: 4px; align-items: center; }
+nav.pages button {
+  padding: 5px 13px; font-size: 12.5px; border: 1px solid var(--line);
+  border-radius: 7px; background: #f8fafc; color: #475569; cursor: pointer;
+}
+nav.pages button:hover { border-color: var(--acc); color: var(--acc); }
+nav.pages button.on {
+  background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600;
+}
+.page[hidden] { display: none !important; }
+#banner { padding: 0 18px; }
+#banner:empty { display: none; }
+.banner-in { margin: 10px 0 0; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; }
+.banner-in.err { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+.banner-in.ok { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+main { flex: 1; display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+aside { width: 288px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+aside.right { width: 330px; }
+.center { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px 14px; }
+.card h3 { font-size: 12px; font-weight: 650; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 9px; }
+.fld { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px; }
+.fld:last-child { margin-bottom: 0; }
+.fld label { color: #374151; flex: none; }
+.fld .unit { color: var(--muted); font-size: 11.5px; flex: none; width: 30px; }
+input[type=number], input[type=text], select {
+  width: 100%; min-width: 0; padding: 5px 7px; font: inherit;
+  border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: var(--txt);
+}
+input[type=number]:focus, input[type=text]:focus, select:focus {
+  outline: 2px solid #bfdbfe; border-color: var(--acc); }
+.hint { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.55; }
+button { font: inherit; }
+.btn-sm { padding: 4px 10px; font-size: 12px; border: 1px dashed #cbd5e1;
+  border-radius: 6px; background: #f8fafc; color: #334155; cursor: pointer; }
+.btn-sm:hover { border-color: var(--acc); color: var(--acc); }
+#run { width: 100%; padding: 9px; font-size: 14px; font-weight: 650;
+  color: #fff; background: var(--acc); border: none; border-radius: 8px; cursor: pointer; }
+#run:hover { background: var(--acc-dark); }
+.tz-add { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.tz-add input { width: 72px; }
+.tz-add input[id^="tz-i"], .tz-add input[id^="tz-j"] { width: 44px; }
+.tz-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.tz-row { display: flex; align-items: center; gap: 6px; font-size: 12px;
+  background: #f8fafc; border: 1px solid var(--line); border-radius: 6px;
+  padding: 3px 7px; }
+.tz-row .mono { font-family: ui-monospace, Consolas, monospace; }
+.tz-row .node { width: 40px; padding: 2px 3px; text-align: center;
+  font-size: 11.5px; }
+.tz-row .node.bad { border-color: #dc2626; background: #fef2f2; }
+.tz-row .del { margin-left: auto; color: #b91c1c; cursor: pointer;
+  border: none; background: none; font-size: 13px; line-height: 1; }
+.tz-hdr { display: grid; grid-template-columns: 1fr 44px 44px 22px; gap: 4px;
+  font-size: 11px; color: var(--muted); margin: 8px 0 -4px; }
+.tz-hdr span:not(:first-child) { text-align: center; }
+.spec-hdr { display: grid; grid-template-columns: 1fr 1fr 1fr 22px;
+  gap: 4px; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.spec-hdr span:not(:last-child) { text-align: center; }
+.spec-row { display: grid; grid-template-columns: 1fr 1fr 1fr 22px;
+  gap: 4px; margin-bottom: 4px; }
+.spec-row input { padding: 4px 3px; text-align: center; }
+.spec-row button { border: none; background: none; color: #b91c1c;
+  cursor: pointer; font-size: 13px; line-height: 1; }
+.spec-row button:hover { color: #7f1d1d; }
+#spec-margins table { font-size: 11px; }
+#spec-margins tr.bad td { color: #b91c1c; }
+.fld input.df-in { width: 58px; flex: none; text-align: right; padding: 4px 6px; }
+textarea { resize: vertical; }
+[hidden] { display: none !important; }
+#explore-table tr.best { background: #ecfdf5; }
+#explore-table tr.cur td:first-child { color: #1d4ed8; font-weight: 700; }
+#explore-table tr.bad td { color: #b91c1c; }
+#explore-table button { padding: 2px 9px; font-size: 11px;
+  border: 1px solid #cbd5e1; border-radius: 5px; background: #fff;
+  cursor: pointer; }
+#explore-table button:hover { border-color: var(--acc); color: var(--acc); }
+#matrix-table { border-collapse: collapse; font-family: var(--mono);
+  font-size: 11px; }
+#matrix-table th, #matrix-table td { padding: 2px 6px; text-align: right;
+  border: 1px solid var(--line); min-width: 44px; }
+#matrix-table th { background: #f8fafc; color: #64748b; font-weight: 600;
+  text-align: center; }
+#matrix-table td.z { color: #cbd5e1; }
+#matrix-table td.diag { background: #f1f5f9; font-weight: 600; }
+#matrix-table td.port { color: #1d4ed8; }
+#matrix-form { font-size: 11.5px; padding: 3px 6px; }
+#matrix-card .btn-sm { white-space: nowrap; flex: none; }
+#matrix-card .plot-head { gap: 6px; }
+#pe-card .plot-head { gap: 6px; flex-wrap: wrap; }
+#pe-card input[type=text] { width: 100%; font: 11.5px ui-monospace, Consolas, monospace; }
+#pe-card .pe-opts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  margin-top: 6px; font-size: 11.5px; color: var(--mut); }
+#pe-card .pe-opts input[type=number] { width: 68px; }
+#pe-card table { font-size: 11.5px; }
+#pe-card tr.out td { color: #b45309; }
+#pe-warn { color: #b45309; margin-top: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #f8fafc; border: 1px solid var(--line); border-radius: 7px;
+  padding: 5px 9px; font-size: 11.5px; color: #475569; }
+.chip b { display: block; color: var(--txt); font-size: 13px;
+  font-family: ui-monospace, Consolas, monospace; font-weight: 650; }
+.chip.ok { border-color: #a7f3d0; background: #ecfdf5; }
+.chip.warn { border-color: #fcd34d; background: #fffbeb; }
+.chip.bad { border-color: #fca5a5; background: #fef2f2; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+th, td { padding: 4px 6px; text-align: right; border-bottom: 1px solid #f1f5f9;
+  font-family: ui-monospace, Consolas, monospace; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; font-family: inherit; }
+.tbl-wrap { max-height: 190px; overflow: auto; }
+/* ---- 变量绑定表（v3 同款：每行一个自由度，自己选 HFSS 变量） ---- */
+table.bind-tbl { font-size: 11.5px; }
+table.bind-tbl th { position: sticky; top: 0; background: #fff; z-index: 1;
+  text-align: left; white-space: nowrap; }
+table.bind-tbl td { text-align: left; vertical-align: middle; }
+table.bind-tbl td.ctr { text-align: center; }
+table.bind-tbl select { font: inherit; padding: 2px 4px; max-width: 190px;
+  border: 1px solid #d1d5db; border-radius: 5px; background: #fff; }
+table.bind-tbl input.mono { font-family: ui-monospace, Consolas, monospace;
+  width: 74px; padding: 2px 4px; text-align: right;
+  border: 1px solid #d1d5db; border-radius: 5px; }
+table.bind-tbl input.lim2 { width: 62px; }
+table.bind-tbl input:disabled { background: #f3f4f6; color: #9ca3af; }
+.bind-k { display: inline-block; padding: 1px 6px; border-radius: 4px;
+  font-size: 10.5px; font-weight: 600; margin-right: 4px; }
+.bind-k.res { background: #ede9fe; color: #6d28d9; }
+.bind-k.coup { background: #dbeafe; color: #1d4ed8; }
+.bind-k.tap { background: #dcfce7; color: #15803d; }
+.bind-row-frozen td { color: #9ca3af; }
+.bind-row-out td { background: #fef2f2; }
+.bind-out { color: #b91c1c; font-size: 11px; margin-top: 2px; }
+.bind-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-end;
+  margin-bottom: 8px; }
+.bind-tools .cap { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.bind-tools input { width: 78px; padding: 3px 5px; text-align: right;
+  border: 1px solid #d1d5db; border-radius: 5px;
+  font-family: ui-monospace, Consolas, monospace; }
+.bind-tools select { padding: 3px 5px; border: 1px solid #d1d5db;
+  border-radius: 5px; background: #fff; font: inherit; }
+/* ---- 项目存档 ---- */
+.proj-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.proj-row input, .proj-row select { flex: 1; min-width: 0; padding: 4px 7px;
+  border: 1px solid #d1d5db; border-radius: 6px; font: inherit; background: #fff; }
+.proj-note { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.proj-note .dirty { color: #b45309; }
+canvas { display: block; width: 100%; }
+.plot-card { padding: 10px 12px 6px; }
+.plot-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 2px; }
+.plot-head h3 { margin: 0; }
+.legend { display: flex; gap: 12px; font-size: 11.5px; color: #475569; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+  vertical-align: middle; margin-right: 4px; }
+.tip { position: fixed; pointer-events: none; background: #111827ee; color: #fff;
+  font: 11.5px/1.45 ui-monospace, Consolas, monospace; padding: 5px 8px;
+  border-radius: 6px; display: none; z-index: 30; white-space: nowrap; }
+details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.poly { font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+  color: #334155; word-break: break-all; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PZ Studio <span class="beta">零极点综合</span></h1>
+  <nav class="pages" id="page-nav">
+    <button data-page="synth" class="on">综合</button>
+    <button data-page="hfsim">hfss仿真</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="tag" id="tag-state">就绪</span>
+</header>
+<div id="banner"></div>
+
+<main class="page" id="page-synth">
+  <aside class="left">
+    <div class="card">
+      <h3>项目</h3>
+      <div class="proj-row">
+        <input id="proj-name" placeholder="项目名称" list="proj-names">
+        <datalist id="proj-names"></datalist>
+        <button class="btn-sm" id="proj-save">保存</button>
+      </div>
+      <div class="proj-row">
+        <select id="proj-list"><option value="">载入已保存的项目…</option></select>
+        <button class="btn-sm" id="proj-load">载入</button>
+        <button class="btn-sm danger" id="proj-del">删除</button>
+      </div>
+      <div class="proj-note" id="proj-note"></div>
+    </div>
+
+    <div class="card">
+      <h3>指标</h3>
+      <div class="fld"><label>阶数 n</label><input id="order" type="number" min="2" max="12" step="1" value="5"></div>
+      <div class="fld"><label>下边频 f<sub>L</sub></label><input id="fl" type="number" step="0.1" value="1882"><input id="df1" class="df-in" type="number" step="0.1" value="0" title="下边频展宽偏移（MHz，负值=向外展宽）"><span class="unit">MHz</span></div>
+      <div class="fld"><label>上边频 f<sub>H</sub></label><input id="fh" type="number" step="0.1" value="1938"><input id="df2" class="df-in" type="number" step="0.1" value="0" title="上边频展宽偏移（MHz，正值=向外展宽）"><span class="unit">MHz</span></div>
+      <div id="band-eff" class="hint" style="margin:-2px 0 4px"></div>
+      <div class="fld"><label>回波损耗</label><input id="rl" type="number" step="0.5" value="22"><span class="unit">dB</span></div>
+      <div class="fld"><label>无载 Q<sub>u</sub></label><input id="qu" type="number" min="0" step="50" value="1000"><span class="unit">0=无耗</span></div>
+      <div class="fld"><label>显示范围</label><input id="span" type="number" min="0.5" max="40" step="0.5" value="4"><span class="unit">×BW</span></div>
+    </div>
+
+    <div class="card">
+      <h3>传输零点 Ω</h3>
+      <div class="hint">Ω 域，|Ω| &gt; 1。虚部非零＝复数零点（CQ / 三分区结构），会自动补共轭对。</div>
+      <div class="tz-hdr"><span>零点</span><span title="产生这个零点的耦合节点（腔号）。1-3 与 1-4 组成 CQ，出一高一低两个零点；留空 = 不指定拓扑">i</span><span title="同上">j</span><span></span></div>
+      <div id="tz-list" class="tz-list"></div>
+      <div class="tz-add">
+        <input id="tz-re" type="number" step="0.1" placeholder="实部" value="2.5">
+        <input id="tz-im" type="number" step="0.1" placeholder="虚部" value="0">
+        <input id="tz-i" type="number" step="1" min="1" placeholder="i" title="耦合节点 i（腔号，可留空）">
+        <input id="tz-j" type="number" step="1" min="1" placeholder="j" title="耦合节点 j（腔号，可留空）">
+        <button class="btn-sm" id="tz-add-btn">添加</button>
+      </div>
+      <div class="hint">
+        <b>i / j</b> = 产生该零点的耦合节点（腔号，须隔一个腔以上）：<b>1-3</b> 与
+        <b>1-4</b> 组成 <b>CQ</b>，出一高一低两个零点；都留空 = 不指定拓扑，
+        矩阵按右侧选的形式给规范形。填了节点，矩阵就旋到「主线 + 这些旁路」上，
+        <b>拓扑外残差压不下去时会照实报「做不出来」</b>，不会拿一个假矩阵去闭环。
+      </div>
+      <div class="hint">提示：在响应图顶部拖 ▼ 标记可直接改零点位置。</div>
+    </div>
+
+    <div class="card">
+      <h3>带外抑制指标</h3>
+      <div class="spec-hdr"><span>起 MHz</span><span>止 MHz</span><span>dB</span><span></span></div>
+      <div id="specs"></div>
+      <div class="tz-add" style="margin-top:6px">
+        <button class="btn-sm" id="add-spec" style="flex:1">+ 添加指标</button>
+        <button class="btn-sm" id="opt-zeros" style="flex:1;border-style:solid">⚡ 零点寻优 + 展宽</button>
+      </div>
+      <div class="fld" style="margin-top:6px"><label>展宽上限</label>
+        <input id="widen-pct" type="number" min="0" max="100" step="1" value="10">
+        <span class="unit">%BW/侧（0=不展宽）</span></div>
+      <button class="btn-sm" id="explore" style="width:100%;margin-top:6px">扫描方案（n±1 × 零点数）</button>
+      <button class="btn-sm" id="matrix-btn" style="width:100%;margin-top:6px;border-style:solid">提取 N+2 耦合矩阵</button>
+      <button class="btn-sm" id="pe-btn" style="width:100%;margin-top:6px;border-style:solid">从 .s2p 识别零极点（实测）</button>
+      <div id="spec-margins" class="hint" style="margin-top:8px">
+        添加指标后显示各频段抑制余量；「零点寻优 + 展宽」自动移动实零点满足全部指标，
+        并在展宽上限内把设计带外扩（插损 ∝ 1/FBW）压低需求带内插损——阻带指标钉在
+        固定频率上，会自动卡住展宽量。寻优结果回写 Δf 偏移，基础 fl/fh 保持不变。
+      </div>
+      <details style="margin-top:8px">
+        <summary>快速导入</summary>
+        <textarea id="spec-import" rows="4" style="width:100%;margin-top:6px;
+          font:11.5px ui-monospace, Consolas, monospace; padding:5px 7px;
+          border:1px solid #d1d5db; border-radius:6px;"
+          placeholder="每行一条，例如：&#10;1950-2000 40&#10;2050 50&#10;1980~2010 45dB"></textarea>
+        <button class="btn-sm" id="spec-import-btn" style="margin-top:6px;width:100%">导入并替换</button>
+        <div class="hint">支持格式：起-止 dB / 起 止 dB / 起 dB（单点），兼容 ~、至、MHz、dB、≥ 等写法。「止」留空 = 单点频率指标。# 开头的行忽略。</div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h3>操作</h3>
+      <button id="run">综合</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-sm" id="reset" style="flex:1">恢复默认</button>
+        <button class="btn-sm" id="export" style="flex:1">导出零极点 JSON</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="card plot-card">
+      <div class="plot-head">
+        <h3>响应</h3>
+        <div class="legend">
+          <span><i style="background:var(--s21)"></i>S21</span>
+          <span><i style="background:var(--s11)"></i>S11</span>
+        </div>
+        <span class="hint" style="margin-left:auto">实线＝物理频率；阴影＝通带</span>
+      </div>
+      <canvas id="resp" height="360"></canvas>
+    </div>
+
+    <div class="card" id="explore-card" hidden>
+      <div class="plot-head">
+        <h3>方案对比（n±1 × 零点数）</h3>
+        <span class="hint" style="margin-left:auto">绿色 = 可行方案中插损最低 · 蓝色 N = 当前配置 · 红色 = 未满足指标</span>
+      </div>
+      <div style="max-height:260px;overflow:auto">
+        <table id="explore-table"></table>
+      </div>
+      <div class="hint" id="explore-note" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card" id="matrix-card">
+      <div class="plot-head">
+        <h3>N+2 耦合矩阵</h3>
+        <select id="matrix-form" style="margin-left:auto" title="零点填了耦合节点时按该拓扑实现，这里选的形式被忽略">
+          <option value="folded" selected>折叠（可直接实现）</option>
+          <option value="transversal">横向（全部接 S/L）</option>
+          <option value="arrow">箭头（轮辐）</option>
+        </select>
+        <button class="btn-sm" id="matrix-run">提取</button>
+        <button class="btn-sm" id="matrix-copy">复制 JSON</button>
+      </div>
+      <div style="max-height:300px;overflow:auto">
+        <table id="matrix-table"></table>
+      </div>
+      <div class="hint" id="matrix-note" style="margin-top:6px"></div>
+    </div>
+    <div class="card" id="pe-card" hidden>
+      <div class="plot-head">
+        <h3>实测识别（.s2p → 零极点）</h3>
+        <button class="btn-sm" id="pe-run" style="margin-left:auto">提取</button>
+      </div>
+      <input id="pe-path" type="text" placeholder="本机 .s2p 路径，例如 C:/Users/.../Project1.s2p">
+      <div class="pe-opts">
+        <label><input type="checkbox" id="pe-use-design" checked> 用设计 f0/带宽</label>
+        <label><input type="checkbox" id="pe-use-order" checked> 用设计 n / nz</label>
+        <span>阶数 n</span><input id="pe-n" type="number" min="1" max="20" placeholder="自动">
+        <span>零点数 nz</span><input id="pe-nz" type="number" min="0" max="20" placeholder="自动">
+        <span>拟合域 |Ω|≤</span><input id="pe-span" type="number" min="1" max="30" step="0.5" value="3">
+      </div>
+      <div class="hint" style="margin-top:4px">
+        极点是 S 的公共分母根、零点是 S21 分子的根，都是<strong>参考面无关</strong>的物理量，
+        所以端口相位加载不会污染它们（矩阵条目会）。<br>
+        <strong>闭环里请显式给 n / nz</strong>（勾「用设计 n / nz」）：实测数据上自动选阶
+        对拟合域很敏感（1900mea 在 |Ω|≤3/4/6 下分别选出 n=8/10/7）。留空则自动扫描并按
+        肘部准则取最简解，全部候选都会列出来——模型阶数不该是黑盒。
+      </div>
+      <div id="pe-summary" class="hint" style="margin-top:6px"></div>
+      <div id="pe-warn" class="hint"></div>
+      <canvas id="pe-plot" height="240" style="margin-top:6px"></canvas>
+      <div style="max-height:220px;overflow:auto;margin-top:6px">
+        <table id="pe-poles"></table>
+      </div>
+      <div style="max-height:180px;overflow:auto;margin-top:6px">
+        <table id="pe-zeros"></table>
+      </div>
+      <details style="margin-top:6px">
+        <summary>候选（n × nz）</summary>
+        <div style="max-height:180px;overflow:auto">
+          <table id="pe-cands"></table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="card">
+      <h3>校验</h3>
+      <div class="chips" id="chips"></div>
+      <div class="hint" id="eps-line"></div>
+    </div>
+
+    <div class="card">
+      <h3>传输零点</h3>
+      <div class="tbl-wrap"><table id="tz-table"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>原型极点（Ω 平面 Im&gt;0）</h3>
+      <div class="tbl-wrap"><table id="pole-table"></table></div>
+      <div class="hint">f 取 Re(Ω) 的 Ω→f 映射，Q 为物理极点 Q；±Re 两行是同一共振的正/负频率镜像。</div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>多项式系数 P / F / E</summary>
+        <div class="poly" id="polys" style="margin-top:6px"></div>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<!-- ===================== 第 3 页：HFSS 联动 · snp 调谐 ===================== -->
+<main class="page" id="page-hfsim" hidden>
+  <aside class="left">
+    <div class="card">
+      <h3>snp 文件</h3>
+      <input id="ck-path" type="text"
+        placeholder="本机 .sNp 路径，如 C:/Users/.../Project1_HFSSDesign1.s10p">
+      <div class="hint" style="margin-top:6px">
+        支持任意端口数的 Touchstone（<b>.s10p = 10 端口</b>）。端口数由扩展名判定。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>端口分组</h3>
+      <div class="fld"><label>外部端口</label>
+        <input id="ck-ext" type="text" value="1,2" style="text-align:right"></div>
+      <div class="fld"><label>腔端口</label>
+        <input id="ck-cav" type="text" value="3,4,5,6,7,8,9,10" style="text-align:right"></div>
+      <div class="hint">HFSS 端口号（从 1 起）。8 腔模型：1/2 = Wave Port，3~10 = 腔内 Lumped Port。</div>
+    </div>
+
+    <div class="card">
+      <h3>腔端口端接</h3>
+      <select id="ck-term">
+        <option value="open" selected>开路 Γ=+1（正确做法）</option>
+        <option value="z50">接 50 Ω（会把谐振器短路）</option>
+        <option value="short">短路 Γ=−1</option>
+        <option value="custom">自定义阻抗…</option>
+      </select>
+      <div class="fld" id="ck-zwrap" hidden style="margin-top:8px">
+        <label>端接阻抗</label><input id="ck-z" type="number" step="1" value="1000"><span class="unit">Ω</span>
+      </div>
+      <div class="hint" style="margin-top:6px">
+        <b>为什么必须开路：</b>HFSS 的内部 lump port 是 50 Ω 端接，等于把谐振器阻尼掉。
+        直接读端口 1→2 的 S21 会得到 <b>−99 dB 的假象</b>（实测能量逐级衰减：
+        腔1 收到 86% → 腔2 11% → 腔3 0.15% → 腔4 及以后为 0）。<br>
+        开路后用 <code>S_RR + S_RT·(Γ⁻¹−S_TT)⁻¹·S_TR</code> 折算，才得到真实滤波器响应。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>目标（调谐判断用）</h3>
+      <div class="fld"><label>阶数 n</label><input id="ck-order" type="number" min="2" max="20" value="8"></div>
+      <div class="fld"><label>中心 f<sub>0</sub></label><input id="ck-f0" type="number" step="0.001" value="2.684"><span class="unit">GHz</span></div>
+      <div class="fld"><label>带宽</label><input id="ck-bw" type="number" step="1" value="190"><span class="unit">MHz</span></div>
+    </div>
+
+    <div class="card">
+      <h3>操作</h3>
+      <button id="ck-run">分析</button>
+      <div class="hint" style="margin-top:6px">读 snp → 腔端口端接 → 响应指标 + 逐腔调谐建议</div>
+    </div>
+    <div class="card">
+      <h3>AEDT 连接</h3>
+      <div class="fld"><label>工程</label>
+        <input id="hf-project" type="text"
+          placeholder="路径或工程名，如 Project1"></div>
+      <div class="fld"><label>设计</label>
+        <input id="hf-design" type="text" placeholder="HFSSDesign1"></div>
+      <div class="fld"><label>Setup</label>
+        <input id="hf-setup" type="text" value="Setup1"></div>
+      <div class="fld"><label>Sweep</label>
+        <input id="hf-sweep" type="text" value="Sweep"></div>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <button class="btn-sm" id="hf-projects" style="flex:1">选取运行中的工程</button>
+        <button class="btn-sm" id="hf-read" style="flex:1">读取变量</button>
+      </div>
+      <div class="hint" id="hf-conn"></div>
+      <div class="hint">
+        只<b>附加</b>到已经在跑的 AEDT，绝不替你启动或关闭它；工程已开着时
+        按名字切换（带路径 open 会撞 <code>Project is locked</code>）。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>提取口径（Ω 域）</h3>
+      <div class="fld"><label>中心 f<sub>0</sub></label>
+        <input id="hf-f0" type="number" step="0.001" value="2.684"><span class="unit">GHz</span></div>
+      <div class="fld"><label>带宽</label>
+        <input id="hf-bw" type="number" step="1" value="190"><span class="unit">MHz</span></div>
+      <div class="fld"><label>回归半宽</label>
+        <input id="hf-span" type="number" step="0.1" value="1.2"><span class="unit">Ω</span></div>
+      <label class="fld" style="gap:6px;justify-content:flex-start;cursor:pointer">
+        <input id="hf-follow" type="checkbox" checked style="width:auto">
+        <span>f<sub>0</sub> / 带宽<b>跟随综合页</b>（含展宽 Δf）</span>
+      </label>
+      <div class="hint" id="hf-follow-note">
+        勾上 = 用综合页的设计带，保证「提取 / 对比」和 ASM 闭环是同一把尺；
+        取消后可手填（只影响本页的提取与对比，闭环始终用综合页口径）。
+      </div>
+      <div class="hint">只取 |Ω| ≤ 半宽的频点做 <code>Im(Y)=Ω·C+M</code> 回归。</div>
+    </div>
+
+    <div class="card">
+      <h3>操作</h3>
+      <button class="btn-sm" id="hf-write" style="width:100%;margin-bottom:6px">
+        写入已绑定变量（不求解）</button>
+      <button class="btn-sm" id="hf-export" style="width:100%;margin-bottom:6px">
+        导出 snp（复用已有结果）</button>
+      <button id="hf-solve" style="width:100%;padding:9px;font-weight:650;color:#fff;
+        background:var(--acc);border:none;border-radius:8px;cursor:pointer">
+        设变量 → 求解 → 导出 snp</button>
+      <div class="hint">
+        导出后自动做：snp 电路调谐（腔端口开路）+ 腔块 Y → 耦合矩阵提取。<br>
+        每次 AEDT 交互都在<b>子进程</b>里跑（父进程 COM grip 会陈旧），
+        超时会被强制结束，不会冻住页面。
+      </div>
+    </div>
+
+      <div class="card">
+        <h3>自动优化</h3>
+        <div class="fld"><label>优化目标</label>
+          <select id="hfs-mode">
+            <option value="spec" selected>规格（回波等波纹 + 抑制）</option>
+            <option value="ideal">理想（只追抑制 / 插损）</option>
+          </select>
+        </div>
+        <div class="fld"><label>通带回波</label>
+          <input id="hfs-rlreq" type="number" step="0.5" value="22">
+          <span class="unit">dB</span></div>
+        <div class="fld"><label>展宽上限</label>
+          <input id="hfs-widen" type="number" step="1" min="0" value="0">
+          <span class="unit">% BW</span></div>
+        <div class="hint" style="margin-bottom:8px">
+          <b>规格</b>：需求带内回波 ≥ 上面这个值，<b>且</b>所有阻带抑制达标，
+          缺一项都不算可行。寻优会拿展宽去换回波（展宽是改善通带回波的合法
+          杠杆）。<b>理想</b>：不卡通带回波，只追抑制与插损。
+        </div>
+        <button id="hfs-opt">按规格优化零点</button>
+        <div class="hint" id="hfs-opt-out" style="margin-top:6px"></div>
+      </div>
+  </aside>
+  <section class="center">
+    <div class="card" id="ck-warn-card" hidden>
+      <div id="ck-warn" class="hint" style="color:#b45309;margin:0"></div>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>数据自检</h3>
+      </div>
+      <div class="chips" id="ck-chips"></div>
+    </div>
+
+    <div class="card plot-card">
+      <div class="plot-head">
+        <h3>端接后响应（外部端口）</h3>
+        <div class="legend">
+          <span><i style="background:var(--s21)"></i>S21</span>
+          <span><i style="background:var(--s11)"></i>S11</span>
+          <span><i style="background:var(--s11);opacity:.45"></i>S22</span>
+        </div>
+        <span class="hint" style="margin-left:auto">阴影 = 通带</span>
+      </div>
+      <canvas id="ck-resp" height="340"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>响应指标</h3>
+      </div>
+      <div class="chips" id="ck-metrics"></div>
+      <div class="hint" id="ck-zeros" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>逐腔调谐建议</h3>
+        <span class="hint" style="margin-left:auto">Δf = 实测 − 目标（正 = 偏高，需调低）</span>
+      </div>
+      <div class="tbl-wrap" style="max-height:300px">
+        <table id="ck-tuning"></table>
+      </div>
+      <div class="hint" style="margin-top:6px">
+        腔频取腔端口全开路时 <code>Im(Y_kk)=0</code> 的过零点（短路自然频率）。
+        <b>群时延 &lt;3 ns 说明该端口没接在谐振腔上</b>，其腔频不可信。<br>
+        ⚠️ 腔间耦合会移动短路自然频率，逐腔绝对值只作<b>方向参考</b>，不是精确提取。
+      </div>
+    </div>
+    <div class="card">
+      <div class="plot-head">
+        <h3>状态</h3>
+        <span class="hint" style="margin-left:auto" id="hf-msg"></span>
+      </div>
+      <div class="chips" id="hf-chips"></div>
+      <div class="hint" id="hf-warn" style="color:#b45309"></div>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>拓扑（HFSS 模型的耦合结构）</h3>
+        <span class="hint" style="margin-left:auto">
+          目标矩阵按这个拓扑实现；主线与腔频自动，<b>交叉耦合由你增删</b></span>
+      </div>
+      <div class="bind-tools">
+        <div><div class="cap">腔数 N</div>
+          <input id="hf-topo-n" type="number" min="2" max="24" step="1" value="8"></div>
+        <button class="btn-sm" id="hf-topo-add">添加交叉耦合</button>
+        <button class="btn-sm" id="hf-topo-from-matrix">从综合矩阵推</button>
+        <button class="btn-sm" id="hf-topo-suggest">按综合零点找可行拓扑</button>
+        <button class="btn-sm" id="hf-topo-apply">应用拓扑（重载自由度）</button>
+      </div>
+      <div class="tbl-wrap" style="max-height:200px">
+        <div id="hf-topo-wrap"></div>
+      </div>
+      <div class="hint" id="hf-topo-note"></div>
+      <div id="hf-topo-sug"></div>
+      <div class="hint">
+        <b>节点号</b>：0 = 源 S，1..N = 腔，N+1 = 负载 L。只有<b>跨 2 个及以上</b>
+        的耦合（交叉耦合 / CT）才需要在这里写；主线 M(k,k+1) 与腔频自动补全。
+        勾「写死」= 该窗口几何固定，闭环只优化其余自由度（但目标矩阵里仍有它）。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>设计变量绑定表</h3>
+        <span class="hint" style="margin-left:auto">
+          每行一个<b>自由度</b>（谐振器 / 耦合窗 / 抽头），自己选由哪个 HFSS 变量驱动</span>
+      </div>
+
+      <div class="bind-tools">
+        <div><div class="cap">上下限对称值 ± mm</div>
+          <input id="hf-bind-delta" type="number" step="0.05" value="0.5"></div>
+        <div><div class="cap">批量步长 mm</div>
+          <input id="hf-bind-step" type="number" step="0.01" min="0" value="0.05"></div>
+        <div><div class="cap">填到哪一列</div>
+          <select id="hf-bind-field">
+            <option value="step" selected>探测步长</option>
+            <option value="cap">位移上限</option>
+          </select></div>
+        <div><div class="cap">作用范围</div>
+          <select id="hf-bind-scope">
+            <option value="all">全部已绑定</option>
+            <option value="res">仅谐振器</option>
+            <option value="coup">仅耦合窗</option>
+            <option value="tap">仅抽头 / 端口</option>
+          </select></div>
+        <button class="btn-sm" id="hf-bind-fill">按 ± 值批量填上下限</button>
+        <button class="btn-sm" id="hf-bind-rec">推荐步长</button>
+        <button class="btn-sm" id="hf-bind-set">批量填入</button>
+        <button class="btn-sm danger" id="hf-bind-clear">清空（自动）</button>
+        <button class="btn-sm" id="hf-bind-auto">自动匹配</button>
+        <button class="btn-sm" id="hf-bind-save">保存绑定</button>
+      </div>
+
+      <div class="tbl-wrap" style="max-height:360px">
+        <div id="hf-bind-wrap"><div class="hint">
+          点「读取变量」后在这里绑定。变量来自 HFSS 设计变量表，自由度来自
+          上面「拓扑」卡片（腔频 + 主线 + 你写的交叉耦合）。
+        </div></div>
+      </div>
+      <div class="hint" id="hf-bind-note"></div>
+      <div class="hint">
+        <b>勾 = 参与迭代</b>，不勾 = 锁住该几何。<b>首步值</b>是本行的基准
+        （默认取工程当前值，可手改），所有上下限 / 步长都以它为中心；
+        <b>探测步长</b>只用于测灵敏度，<b>位移上限</b>才限制每轮最多走多远 ——
+        两者必须分开（用探测步长当位移上限会把需要的修正量卡死）。
+        留空 = 不限。
+      </div>
+      <div class="hint" id="hf-unbound"></div>
+      <div class="hint" id="hf-bind-out" style="color:#b91c1c"></div>
+    </div>
+
+    <div class="card">
+      <div class="plot-head">
+        <h3>ASM 自动闭环</h3>
+        <span class="hint" style="margin-left:auto" id="asm-msg"></span>
+      </div>
+      <div class="bind-tools">
+        <div><div class="cap">最大轮数</div>
+          <input id="asm-iter" type="number" min="1" step="1" value="12"></div>
+        <div><div class="cap">雅可比</div>
+          <select id="asm-jac">
+            <option value="probe_groups" selected>分组探测（3~5 次，推荐）</option>
+            <option value="fd">逐变量差分（n 次，最准）</option>
+            <option value="probe_diag">1 次探测（对角）</option>
+            <option value="identity">单位阵（0 次仿真）</option>
+          </select>
+          <div class="hint" style="margin-top:4px">
+            真机实测：<b>1 次探测</b>把 18 个变量同时推 0.02 mm，抽头与馈线的串扰
+            灌进腔 1/腔 8 和两端耦合 —— 腔 8、r1r2、in1、r1r4 的灵敏度<b>符号是反的</b>
+            （真值 −2.74 / −0.61 / −2.13 / +0.26，探测给 +0.78 / +0.78 / +4.33 / −0.02），
+            6 轮里 5 轮被拒。<b>分组探测</b>按「影响条目互不相交」着色，同组变量同时推
+            而互不污染：8 腔 18 变量只要 <b>3 次</b>（腔奇/偶 + 窗口/抽头），逐变量差分要 18 次。
+            合成强串扰验证：1 次探测 12 次仿真不收敛（1.8e-2），分组 14 次收敛（8.5e-4）。
+            选便宜的雅可比时，第一步被拒会自动升级到逐变量差分。
+          </div></div>
+        <div><div class="cap">带内达标 dB</div>
+          <input id="asm-toldb" type="number" step="0.05" value="0.5"></div>
+        <div><div class="cap">x<sub>c</sub> 达标</div>
+          <input id="asm-tolxc" type="number" step="0.005" value="0.02"></div>
+        <div><div class="cap">单轮超时 s</div>
+          <input id="asm-timeout" type="number" step="60" value="3600"></div>
+        <label class="hint" style="display:flex;align-items:center;gap:4px"
+               title="外部端口之间断开（实测 S(2,1) = −98.8 dB）时，响应误差恒为几十 dB，永远判不达标；关掉后只按 x_c 残差收敛">
+          <input id="asm-useresp" type="checkbox"> 用响应判定达标</label>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
+        <button class="btn-sm" id="asm-preview">检查目标（不仿真）</button>
+        <button id="asm-start" style="padding:7px 14px;font-weight:650;color:#fff;
+          background:var(--acc);border:none;border-radius:8px;cursor:pointer">
+          启动闭环</button>
+        <button class="btn-sm danger" id="asm-stop">停止</button>
+        <button class="btn-sm" id="asm-apply">写入最好一轮</button>
+        <button class="btn-sm" id="asm-reset">回到首步值</button>
+      </div>
+      <div class="chips" id="asm-chips"></div>
+      <div class="hint" id="asm-warn" style="color:#b45309"></div>
+      <div class="tbl-wrap" style="max-height:300px">
+        <table id="asm-tbl"></table>
+      </div>
+      <div class="tbl-wrap" style="max-height:220px;margin-top:6px">
+        <table id="asm-hist"></table>
+      </div>
+      <div class="hint" id="asm-note"></div>
+      <div class="hint">
+        闭环每轮：<b>写几何 → HFSS 求解 → 导出 snp → 腔块 Y 提取 x<sub>c</sub>
+        → 解 B·Δx<sub>f</sub> = x<sub>c</sub>* − x<sub>c</sub> → Broyden 修正 B</b>。
+        判决只看响应（带内 dB 判达标、全域线性幅度判这一步好不好）。
+        一轮求解要几分钟，点「停止」会强制结束正在跑的仿真子进程。
+      </div>
+    </div>
+
+    <div class="card plot-card">
+      <div class="plot-head">
+        <h3>响应对比：理想 / 目前 / 调试</h3>
+        <div class="legend">
+          <span><i style="background:#111827"></i>理想</span>
+          <span><i style="background:#dc2626"></i>目前（腔端口全开路）</span>
+          <span><i style="background:#16a34a"></i>调试（可调条目拟合后）</span>
+          <span><i style="background:#94a3b8"></i>电路（提取矩阵原样）</span>
+        </div>
+        <span class="hint" style="margin-left:auto">阴影 = 通带</span>
+      </div>
+      <div class="bind-tools" style="margin-bottom:4px">
+        <div><div class="cap">snp 路径（空 = 用最近一次导出）</div>
+          <input id="cv-path" type="text" style="width:320px"
+            placeholder="留空自动取最近一次导出的 snp"></div>
+        <div><div class="cap">横轴范围 ±Ω</div>
+          <input id="cv-span" type="number" step="0.5" min="1.5" value="4"></div>
+        <label class="hint" style="display:flex;align-items:center;gap:4px">
+          <input id="cv-circuit" type="checkbox" checked style="width:auto">
+          显示「电路（提取矩阵原样）」参考线</label>
+        <button class="btn-sm" id="cv-draw">画三条曲线</button>
+      </div>
+      <div class="chips" id="cv-chips"></div>
+      <div class="hint" id="cv-warn" style="color:#b45309"></div>
+      <canvas id="cv-plot" height="360"></canvas>
+      <div class="tbl-wrap" style="max-height:260px;margin-top:6px">
+        <table id="cv-tbl"></table>
+      </div>
+      <div class="hint">
+        <b>理想</b> = 综合多项式；<b>目前</b> = snp 腔端口全开路折算（Γ=+1，
+        HFSS 内部 lump port 是 50 Ω 端接的，直接读端口 S21 等于把谐振器阻尼掉）；
+        <b>调试</b> = 冻结当前实测的寄生条目，只让绑定表里勾了迭代的条目去拟合理想
+        响应后的<b>矩阵</b>响应 —— 它回答「这些自由度够不够」，<b>不是</b>真实响应。
+        灰线「电路」是提取矩阵原样的响应，与红线对比可看提取本身准不准。
+      </div>
+    </div>
+
+  </section>
+  <aside class="right">
+    <div class="card">
+      <div class="plot-head">
+        <h3>N+2 耦合矩阵</h3>
+        <span class="hint" style="margin-left:auto">目标 / 实测</span>
+      </div>
+      <div class="tbl-wrap" style="max-height:260px">
+        <table id="hfs-mat"></table>
+      </div>
+      <div class="hint" id="hfs-mat-note" style="margin-top:6px">
+        实测矩阵由 snp → 腔块 Y → 耦合提取得到；目标矩阵由综合目标按当前拓扑实现。
+      </div>
+    </div>
+
+    <div class="card plot-card">
+      <div class="plot-head">
+        <h3>优化迭代</h3>
+        <span class="hint" style="margin-left:auto" id="hfs-fcn-now">—</span>
+      </div>
+      <canvas id="hfs-fcn" height="200"></canvas>
+      <div class="hint" style="margin-top:6px">
+        ASM 闭环每轮的 x_c 残差（rms）。<b>看趋势不看单点</b>：接受/拒绝按 rms 判。
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DEFAULTS = { order: 5, fl: 1.882, fh: 1.938, rl: 22, qu: 1000, span: 4,
+                   zeros: [[2.5, 0], [-2.5, 0]] };
+/* 默认带外抑制指标：1800–1840 @43dB，1970–2050 @40dB */
+const DEFAULT_SPECS = [{ f1: "1800", f2: "1840", db: "43" },
+                       { f1: "1970", f2: "2050", db: "40" }];
+
+const state = {
+  order: DEFAULTS.order, fl: DEFAULTS.fl, fh: DEFAULTS.fh, rl: DEFAULTS.rl,
+  qu: DEFAULTS.qu, span: DEFAULTS.span,
+  df1: 0, df2: 0,                   // 设计带偏移 MHz（下为负展宽，如 −4）
+  zeros: DEFAULTS.zeros.map(z => z.slice()),
+  tzNodes: DEFAULTS.zeros.map(() => null),   // 与 zeros 一一对应：[i, j] | null
+  specs: DEFAULT_SPECS.map(s => ({ ...s })),   // [{f1, f2, db}] 字符串，空串 = 单点指标
+  mode: "equiripple",
+};
+let last = null;
+let busy = false, pending = false;
+let respDrag = null;          // 响应图（上图）TZ 拖拽 {zi, stateIdx}
+let respTZpx = [];            // 响应图 TZ 标记命中区
+/* v3 同款带宽口径：基础频带 + Δf 偏移 = 设计带；f0=√(fl·fh) 几何中心，
+   设计带边恰好映射到 Ω=∓1 */
+const effFL = () => state.fl + state.df1 / 1000;
+const effFH = () => state.fh + state.df2 / 1000;
+const bandFB = () => {
+  let fl = effFL(), fh = effFH();
+  const w0 = state.fh - state.fl;              // 基础带宽，防偏移把带夹死
+  if (!(fh > fl + 1e-6)) { fl = state.fl; fh = state.fh; }
+  else if (fh - fl < 0.02 * w0) {              // 有效带宽过窄：按比例回退
+    const f0 = Math.sqrt(fl * fh);
+    fl = f0 * (1 - 0.01 * w0 / f0); fh = 2 * f0 - fl;
+  }
+  return { f0: Math.sqrt(fl * fh), fbw: (fh - fl) / Math.sqrt(fl * fh) };
+};
+
+/* ---------------- helpers ---------------- */
+const fmt = (v, d = 3) => (v == null || !isFinite(v)) ? "—" : Number(v).toFixed(d);
+const fLow = () => { const b = bandFB(); return b.f0 * (Math.sqrt(1 + (b.fbw / 2) ** 2) - b.fbw / 2); };
+const fHigh = () => { const b = bandFB(); return b.f0 * (Math.sqrt(1 + (b.fbw / 2) ** 2) + b.fbw / 2); };
+
+function banner(msg, kind = "err") {
+  const b = $("banner");
+  if (!msg) { b.innerHTML = ""; return; }
+  b.innerHTML = `<div class="banner-in ${kind}">${msg}</div>`;
+}
+
+function syncTzNodes() {
+  if (state.tzNodes.length !== state.zeros.length) {
+    state.tzNodes = state.zeros.map(() => null);
+  }
+}
+
+function tzPairsExpanded() {
+  // state.zeros 里每项是用户输入的代表；复零点展开成共轭对
+  const out = [];
+  for (const [re, im] of state.zeros) {
+    out.push([re, im]);
+    if (Math.abs(im) > 1e-12) out.push([re, -im]);
+  }
+  return out;
+}
+
+function collectSpecs() {
+  // 不完整的行跳过；f2 留空 = 单点指标
+  const out = [];
+  for (const sp of state.specs) {
+    const f1 = parseFloat(sp.f1), db = parseFloat(sp.db);
+    if (!(f1 > 0) || !(db > 0)) continue;
+    let f2 = parseFloat(sp.f2);
+    if (!(f2 > 0)) f2 = f1;
+    if (f2 < f1) { const t = f1; f1 = f2; f2 = t; }
+    out.push({ f1_mhz: f1, f2_mhz: f2, db });
+  }
+  return out;
+}
+
+function body() {
+  // 后端拿基础频带 + df_mhz 自行叠加（寻优的展宽空间从基础带算起）
+  const f0b = Math.sqrt(state.fl * state.fh);
+  const bwb = (state.fh - state.fl) / f0b;
+  return {
+    order: state.order, f0_ghz: f0b, bw_mhz: bwb * f0b * 1000,
+    rl_db: state.rl,
+    qu: state.qu, span_bw: state.span, points: 1601,
+    mode: state.mode, zeros: tzPairsExpanded(),
+    zero_nodes: state.zeros.map((_, i) => state.tzNodes[i] || null),
+    specs: collectSpecs(),
+    df_mhz: [state.df1, state.df2],
+    widen_init_mhz: [Math.max(0, -state.df1), Math.max(0, state.df2)],
+    widen_pct: Math.min(Math.max(+$("widen-pct").value || 0, 0), 100),
+  };
+}
+
+async function synth() {
+  if (busy) { pending = true; return; }
+  busy = true;
+  $("tag-state").textContent = "计算中…";
+  try {
+    const r = await fetch("/api/synthesize", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body()),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "综合失败"); $("tag-state").textContent = "出错"; return; }
+    banner("");
+    last = j;
+    render(j);
+    $("tag-state").textContent = "已综合";
+  } catch (e) {
+    banner("请求失败：" + e.message);
+    $("tag-state").textContent = "出错";
+  } finally {
+    busy = false;
+    if (pending) { pending = false; synth(); }
+  }
+}
+
+/* ---------------- render ---------------- */
+function render(j) {
+  renderChips(j);
+  renderTables(j);
+  renderPolys(j);
+  renderSpecMargins(j);
+  drawResp();
+  runMatrix();                        // 矩阵卡片常驻，跟着综合刷新   // 矩阵卡片开着就跟着刷新
+}
+
+function renderSpecMargins(j) {
+  const el = $("spec-margins");
+  const rows = j && j.spec_margins;
+  if (!rows || !rows.length) {
+    el.textContent = "添加指标后显示各频段抑制余量；「自动寻优零点」自动移动实零点以满足全部指标并压低插损。";
+    return;
+  }
+  let h = "<table><tr><th>频段 MHz</th><th>要求</th><th>达到</th><th>余量</th></tr>";
+  for (const r of rows) {
+    const band = r.f2_mhz > r.f1_mhz * (1 + 1e-9)
+      ? `${fmt(r.f1_mhz, 0)}–${fmt(r.f2_mhz, 0)}` : `${fmt(r.f1_mhz, 0)}`;
+    h += `<tr class="${r.ok ? "" : "bad"}"><td>${band}</td>`
+      + `<td>${fmt(r.req_db, 0)}</td><td>${fmt(r.achieved_db, 1)}</td>`
+      + `<td style="color:${r.ok ? "#059669" : "#dc2626"}">`
+      + `${r.margin_db >= 0 ? "+" : ""}${fmt(r.margin_db, 1)}</td></tr>`;
+  }
+  el.innerHTML = h + "</table>";
+}
+
+function chip(label, val, cls = "") {
+  return `<div class="chip ${cls}"><b>${val}</b>${label}</div>`;
+}
+
+function renderChips(j) {
+  const m = j.metrics;
+  const energy = m.energy_err;
+  const cls = energy < 1e-9 ? "ok" : (energy < 1e-6 ? "warn" : "bad");
+  const rlClass = m.rl_min_db > state.rl - 0.5 ? "ok" : "warn";
+  const tz = m.tz_depth_db == null ? "—" : fmt(m.tz_depth_db, 0) + " dB";
+  let lossChip = "";
+  if (m.loss) {
+    const ilc = m.loss.il_center_db;
+    const lcls = ilc > -3 ? "ok" : (ilc > -6 ? "warn" : "bad");
+    lossChip = chip(`中心损耗 @Q${fmt(m.loss.qu, 0)}`, fmt(ilc, 2) + " dB", lcls);
+  }
+  $("chips").innerHTML =
+    chip("实测纹波 (dB)", fmt(m.ripple_db, 4)) +
+    chip("实测 RL (dB)", fmt(m.rl_min_db, 2), rlClass) +
+    lossChip +
+    chip("零点深度", tz) +
+    chip("能量守恒误差", energy.toExponential(1), cls);
+  $("eps-line").innerHTML = `ε(求值) = ${fmt(j.eps, 5)} ·
+    ε(教科书) = ${fmt(j.eps_rl, 5)} · 理论纹波 ${fmt(j.ripple_theory_db, 4)} dB
+    <br>Ω 平面 E 带复系数是 Ω=s/j 的旋转所致，导出的 E(s) 为实系数。`;
+}
+
+function renderTables(j) {
+  let h = "<tr><th>#</th><th>Ω</th><th>f (GHz)</th></tr>";
+  for (const z of j.zeros) {
+    const om = `${fmt(z.omega[0], 3)}${z.omega[1] >= 0 ? "+" : "−"}${fmt(Math.abs(z.omega[1]), 3)}j`;
+    h += `<tr><td>${z.k}</td><td>${om}</td><td>${z.f_ghz == null ? "复" : fmt(z.f_ghz, 4)}</td></tr>`;
+  }
+  $("tz-table").innerHTML = h;
+
+  h = "<tr><th>#</th><th>Ω</th><th>f/GHz</th><th>Q</th></tr>";
+  for (const p of j.poles) {
+    h += `<tr><td>${p.k}</td><td>${fmt(p.omega[0], 3)}${p.omega[1] >= 0 ? "+" : "−"}${fmt(Math.abs(p.omega[1]), 3)}j</td>
+      <td>${fmt(p.f_ghz, 4)}</td><td>${fmt(p.q, 1)}</td></tr>`;
+  }
+  $("pole-table").innerHTML = h;
+}
+
+function renderPolys(j) {
+  const f = j.polys.F.map(v => fmt(v, 4)).join(", ");
+  const p = j.polys.P.map(v => fmt(v, 4)).join(", ");
+  const e = j.polys.E.map(v => {
+    const im = v[1];
+    return Math.abs(im) < 1e-12 ? fmt(v[0], 4) : `(${fmt(v[0], 3)}${im >= 0 ? "+" : "−"}${fmt(Math.abs(im), 3)}j)`;
+  }).join(", ");
+  $("polys").innerHTML =
+    `<div>F(Ω) = [${f}]</div><div>P(Ω) = [${p}]</div><div>E(Ω) = [${e}]</div>` +
+    (j.polys.E_s
+      ? `<div style="margin-top:6px">E(s) = [${j.polys.E_s.map(v => fmt(v, 4)).join(", ")}]</div>`
+      : "") +
+    `<div style="margin-top:4px;color:#6b7280">系数按 Ω（或 s）的降幂排列。E(s) 为实系数，与文献/E(s) 特征多项式可直接对照。</div>`;
+}
+
+/* ---------------- response plot ---------------- */
+function fitCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  // 设计高度必须存在 dataset 里：canvas 的 height attribute 会被
+  // 位图赋值 (cv.height = h*dpr) 同步改写，若每次重绘都读 attribute
+  // 会形成 360 -> 360*dpr -> 360*dpr^2 ... 的指数放大（图像越拉越长）。
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height") || "360";
+  const h = parseInt(cv.dataset.h, 10);
+  // 布局高度锁死在 CSS 像素：否则显示缩放 ≠100% 时元素随位图被撑高
+  cv.style.height = h + "px";
+  const w = cv.clientWidth;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function niceTicks(a, b, n) {
+  // 整刻度序列（与 v3 同款）
+  n = n || 8;
+  const span = b - a;
+  if (!(span > 0)) return { ticks: [], step: 1 };
+  const step0 = span / n;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const norm = step0 / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+  const out = [];
+  for (let t = Math.ceil(a / step - 1e-9) * step; t <= b + step * 1e-9; t += step)
+    out.push(Math.abs(t) < step * 1e-9 ? 0 : t);
+  return { ticks: out, step };
+}
+
+function drawResp() {
+  const cv = $("resp");
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  if (!last) return;
+  const pad = { l: 52, r: 16, t: 12, b: 28 };
+  const x0 = pad.l, x1 = w - pad.r, y0 = pad.t, y1 = h - pad.b;
+  const F = last.curves.freq_ghz;
+  const fmin = F[0], fmax = F[F.length - 1];
+  const mapX = f => x0 + (f - fmin) / (fmax - fmin) * (x1 - x0);
+  // Y 轴口径与 v3 相同：底部 = 曲线最深值向下取整 10 dB，
+  // 夹在 −40（保证纹波区至少 40 dB 视野）与 −120 之间，顶部 0 dB。
+  // 切换配置时范围只在数据真正变深时才下移，不会来回跳。
+  let mn = Infinity;
+  for (const v of last.curves.s21_db) if (v < mn) mn = v;
+  for (const v of last.curves.s11_db) if (v < mn) mn = v;
+  // 指标线若比曲线更深，把视野扩到能看见整条指标线（同 v3）
+  if (last.spec_margins && last.spec_margins.length)
+    for (const r of last.spec_margins) mn = Math.min(mn, -r.req_db - 5);
+  let ymin = Math.max(Math.floor(mn / 10) * 10, -120);
+  ymin = Math.min(ymin, -40);
+  const ymax = 0;
+  const mapY = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+  const yTicks = niceTicks(ymin, ymax, 8);
+  const xTicks = niceTicks(fmin, fmax, 8);
+
+  // band shading
+  const lo = fLow(), hi = fHigh();
+  ctx.fillStyle = "#eef2ff";
+  ctx.fillRect(mapX(lo), y0, mapX(hi) - mapX(lo), y1 - y0);
+
+  // grid
+  ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#6b7280"; ctx.font = "11px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const ydec = yTicks.step < 1 ? 1 : 0;
+  for (const v of yTicks.ticks) {
+    const y = mapY(v);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(v.toFixed(ydec), x0 - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const xdec = xTicks.step < 0.01 ? 4 : (xTicks.step < 0.1 ? 3
+    : (xTicks.step < 1 ? 2 : 1));
+  for (const f of xTicks.ticks) {
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(f.toFixed(xdec), x, y1 + 6);
+  }
+  // band edge dashed
+  ctx.strokeStyle = "#a5b4fc"; ctx.setLineDash([4, 3]);
+  for (const f of [lo, hi]) {
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // 抑制指标线：起止频段内画一条横虚线，达标灰、未达标红（v3 同款）
+  if (last.spec_margins && last.spec_margins.length) {
+    ctx.setLineDash([6, 4]); ctx.lineWidth = 1.2;
+    ctx.font = "10.5px ui-monospace, Consolas, monospace";
+    ctx.textBaseline = "bottom";
+    for (const r of last.spec_margins) {
+      const fa = Math.max(fmin, r.f1_mhz / 1000);
+      const fb = Math.min(fmax, r.f2_mhz / 1000);
+      if (!(fb > fa)) continue;
+      const y = mapY(-r.req_db);
+      const col = r.ok ? "#94a3b8" : "#dc2626";
+      ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(mapX(fa), y); ctx.lineTo(mapX(fb), y);
+      ctx.stroke();
+      ctx.fillStyle = col; ctx.textAlign = "left";
+      ctx.fillText(`−${fmt(r.req_db, 0)} dB`, mapX(fa) + 3, y - 2);
+    }
+    ctx.setLineDash([]);
+    ctx.textBaseline = "top";
+  }
+
+  // TZ 标记（可拖拽，v3 同款）：▼ 在顶部，虚线贯穿全图，标 MHz。
+  // 实零点绿色，复零点（含共轭副本来回画两根）琥珀色，拖拽中深绿加粗。
+  respTZpx = [];
+  if (last && last.zeros) {
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let zi = 0; zi < last.zeros.length; zi++) {
+      const z = last.zeros[zi];
+      if (z.omega[1] < -1e-9) continue;      // 共轭副本：复对只画一个标记
+      const zf = z.f_ghz;
+      if (!(zf > fmin && zf < fmax)) continue;
+      const x = mapX(zf), ym = y0 + 6;
+      respTZpx.push({ x, y0, y1, idx: zi });
+      const hot = respDrag && respDrag.zi === zi;
+      const col = hot ? "#047857"
+        : (Math.abs(z.omega[1]) > 1e-9 ? "#d97706" : "#059669");
+      ctx.strokeStyle = col; ctx.setLineDash([3, 4]);
+      ctx.lineWidth = hot ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x, ym); ctx.lineTo(x - 5, ym + 9); ctx.lineTo(x + 5, ym + 9);
+      ctx.closePath(); ctx.fill();
+      const fm = zf * 1000;
+      ctx.fillText((hot ? fm.toFixed(1) : fm.toFixed(0)) + " MHz",
+        x, ym + 11);
+    }
+  }
+
+  // curves (clamped)
+  const line = (arr, color, width) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < F.length; i++) {
+      const v = Math.max(ymin, Math.min(ymax, arr[i]));
+      const x = mapX(F[i]), y = mapY(v);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  line(last.curves.s11_db, getCss("--s11"), 1.5);
+  line(last.curves.s21_db, getCss("--s21"), 2);
+
+  // axes
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, y1 + .5); ctx.lineTo(x1, y1 + .5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0 + .5, y0); ctx.lineTo(x0 + .5, y1); ctx.stroke();
+}
+
+function getCss(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/* ---------------- 拖拽本地预览：曲线在前端快算，表格节流后端更新 ----------------
+   （仅响应图可拖） */
+let previewRaf = false;
+function applyLocalPreview() {
+  if (previewRaf) return;
+  previewRaf = true;
+  requestAnimationFrame(() => {
+    previewRaf = false;
+    const b = bandFB();
+    try {
+      const c = localSynthCurves(state.order, state.rl, state.qu, state.span,
+        tzPairsExpanded().map(([re, im]) => ({ re, im })), b.f0, b.fbw, 401);
+      if (last) {
+        last.curves.freq_ghz = c.freq;
+        last.curves.s21_db = c.s21db;
+        last.curves.s11_db = c.s11db;
+      }
+    } catch (e) { /* 拖拽中间态可能非法：保留旧曲线 */ }
+    drawResp();
+  });
+}
+
+function stateIndexForTZ(z) {
+  // 命中点可能来自共轭副本：按 (re, |im|) 反查 state 的代表项
+  for (let i = 0; i < state.zeros.length; i++) {
+    const [re, im] = state.zeros[i];
+    if (Math.abs(re - z.omega[0]) < 1e-6 &&
+        Math.abs(Math.abs(im) - Math.abs(z.omega[1])) < 1e-6) return i;
+  }
+  return -1;
+}
+
+function round2(v) { return Math.round(v * 1000) / 1000; }
+
+/*MATH-BEGIN*/
+/* ---------------- 前端快算（拖拽预览，移植 pzsyn/poly.py，纯函数） ---------------- */
+const cAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const cMul = (a, b) => ({ re: a.re * b.re - a.im * b.im,
+                          im: a.re * b.im + a.im * b.re });
+const cMulS = (s, u) => u.map(c => ({          // 复标量 × 多项式
+  re: s.re * c.re - s.im * c.im,
+  im: s.re * c.im + s.im * c.re }));
+const cDiv = (a, b) => { const d = b.re * b.re + b.im * b.im;
+  return { re: (a.re * b.re + a.im * b.im) / d,
+           im: (a.im * b.re - a.re * b.im) / d }; };
+const cSqrt = (a) => { const r = Math.hypot(a.re, a.im);
+  const re = Math.sqrt(Math.max(0, (r + a.re) / 2));
+  const im = (a.im >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, (r - a.re) / 2));
+  return { re, im }; };
+
+// 多项式一律降幂数组；复数项为 {re,im}，实数项为 number
+function cConv(u, v) {
+  const out = Array.from({ length: u.length + v.length - 1 },
+    () => ({ re: 0, im: 0 }));
+  for (let i = 0; i < u.length; i++)
+    for (let j = 0; j < v.length; j++) {
+      const p = cMul(u[i], v[j]);
+      out[i + j].re += p.re; out[i + j].im += p.im;
+    }
+  return out;
+}
+function cPolyAdd(u, v) {          // 尾对齐相加（降幂）
+  const n = Math.max(u.length, v.length), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = u[u.length - 1 - i] || { re: 0, im: 0 };
+    const b = v[v.length - 1 - i] || { re: 0, im: 0 };
+    out.unshift(cAdd(a, b));
+  }
+  return out;
+}
+function polyMulReal(u, v) {
+  const out = new Array(u.length + v.length - 1).fill(0);
+  for (let i = 0; i < u.length; i++)
+    for (let j = 0; j < v.length; j++) out[i + j] += u[i] * v[j];
+  return out;
+}
+function polyFromRoots(roots) {    // 复根 -> 降幂复系数
+  let p = [{ re: 1, im: 0 }];
+  for (const r of roots) {
+    const nxt = Array.from({ length: p.length + 1 }, () => ({ re: 0, im: 0 }));
+    for (let i = 0; i < p.length; i++) {
+      nxt[i] = cAdd(nxt[i], p[i]);
+      nxt[i + 1] = cAdd(nxt[i + 1], { re: -cMul(p[i], r).re,
+                                       im: -cMul(p[i], r).im });
+    }
+    p = nxt;
+  }
+  return p;
+}
+function polyRootsReal(cd) {       // 实系数降幂 -> 复根（Durand–Kerner）
+  const n = cd.length - 1;
+  const asc = cd.slice().reverse();
+  const a0 = asc[n];
+  for (let i = 0; i <= n; i++) asc[i] /= a0;
+  let rMax = 1;
+  for (let i = 0; i < n; i++) rMax = Math.max(rMax, Math.abs(asc[i]));
+  const roots = [];
+  for (let k = 0; k < n; k++) {
+    const ang = -Math.PI / 2 + (2 * Math.PI * (k + 1)) / (n + 1) + 0.4;
+    roots.push({ re: 0.7 * rMax * Math.cos(ang),
+                 im: 0.7 * rMax * Math.sin(ang) });
+  }
+  const peval = (z) => {
+    let s = { re: asc[n], im: 0 };
+    for (let i = n - 1; i >= 0; i--) s = cAdd(cMul(s, z), { re: asc[i], im: 0 });
+    return s;
+  };
+  for (let iter = 0; iter < 300; iter++) {
+    let maxd = 0;
+    for (let i = 0; i < n; i++) {
+      const p = peval(roots[i]);
+      let den = { re: 1, im: 0 };
+      for (let j = 0; j < n; j++)
+        if (j !== i) den = cMul(den, cAdd(roots[i],
+          { re: -roots[j].re, im: -roots[j].im }));
+      const d = cDiv(p, den);
+      roots[i] = cAdd(roots[i], { re: -d.re, im: -d.im });
+      maxd = Math.max(maxd, Math.hypot(d.re, d.im));
+    }
+    if (maxd < 1e-13) break;
+  }
+  return roots;
+}
+// Cameron U/V 递归 -> F(Ω)（复数中间量，实数结果）
+function uvRecursion(order, zs) {
+  const zk = zs.map(z => ({ re: z.re, im: z.im }));
+  while (zk.length < order) zk.push({ re: Infinity, im: 0 });
+  const z0 = zk[0];
+  let u, v;
+  if (!isFinite(z0.re)) {
+    u = [{ re: 1, im: 0 }, { re: 0, im: 0 }]; v = [{ re: 1, im: 0 }];
+  } else {
+    const inv = cDiv({ re: 1, im: 0 }, z0);
+    const t = cDiv({ re: 1, im: 0 }, cMul(z0, z0));
+    u = [{ re: 1, im: 0 }, { re: -inv.re, im: -inv.im }];
+    v = [cSqrt({ re: 1 - t.re, im: -t.im })];
+  }
+  const w2 = [{ re: 1, im: 0 }, { re: 0, im: 0 }, { re: -1, im: 0 }];
+  for (let k = 2; k <= order; k++) {
+    const z = zk[k - 1];
+    let a, b;
+    if (!isFinite(z.re)) {
+      a = [{ re: 1, im: 0 }, { re: 0, im: 0 }]; b = { re: 1, im: 0 };
+    } else {
+      const inv = cDiv({ re: 1, im: 0 }, z);
+      const t = cDiv({ re: 1, im: 0 }, cMul(z, z));
+      a = [{ re: 1, im: 0 }, { re: -inv.re, im: -inv.im }];
+      b = cSqrt({ re: 1 - t.re, im: -t.im });
+    }
+    const u2 = cPolyAdd(cConv(u, a), cMulS(b, cConv(w2, v)));
+    const v2 = cPolyAdd(cConv(v, a), cMulS(b, u));
+    u = u2; v = v2;
+  }
+  return u;
+}
+function realPolyClean(u) {        // 共轭对称 -> 实系数（按 max 归一）
+  let mx = 0;
+  for (const c of u) mx = Math.max(mx, Math.hypot(c.re, c.im));
+  if (!mx) throw new Error("多项式全零");
+  let imMax = 0;
+  const out = u.map(c => {
+    imMax = Math.max(imMax, Math.abs(c.im) / mx);
+    return c.re / mx;
+  });
+  if (imMax > 1e-7) throw new Error("传输零点必须共轭成对");
+  return out;
+}
+function spectralFactorE(fw, pw, eps) {
+  const ff = polyMulReal(fw, fw);
+  const pp = polyMulReal(pw, pw).map(v => v / (eps * eps));
+  const L = Math.max(ff.length, pp.length);
+  const pad = (arr) => [...Array(L - arr.length).fill(0), ...arr];
+  const R = pad(ff).map((v, i) => v + pad(pp)[i]);
+  const up = polyRootsReal(R).filter(r => r.im > 0);
+  if (up.length !== fw.length - 1) throw new Error("谱分解失败");
+  const e = polyFromRoots(up);
+  const lead = Math.sqrt(Math.abs(R[0]));
+  return e.map(c => ({ re: c.re * lead, im: c.im * lead }));
+}
+function cPolyEval(coeffs, z) {    // 复系数降幂 Horner
+  let s = { re: 0, im: 0 };
+  for (const c of coeffs) s = cAdd(cMul(s, z), c);
+  return s;
+}
+function rPolyEvalC(coeffs, z) {   // 实系数降幂，复点求值
+  let re = 0, im = 0;
+  for (const c of coeffs) {
+    const nre = re * z.re - im * z.im + c;
+    const nim = re * z.im + im * z.re;
+    re = nre; im = nim;
+  }
+  return { re, im };
+}
+// 纯函数入口：拖拽预览的完整综合（GHz 口径）
+function localSynthCurves(order, rl_db, qu, span, zsExp, f0, fbw, points) {
+  if (zsExp.length > order) throw new Error("零点数超过阶数");
+  for (const z of zsExp)
+    if (Math.hypot(z.re, z.im) <= 1.0) throw new Error("|Ω| 必须 > 1");
+  const u = uvRecursion(order, zsExp);
+  const fw0 = realPolyClean(u);
+  const fw = fw0.map(v => v / fw0[0]);
+  const pw = realPolyClean(polyFromRoots(zsExp));
+  const f1 = rPolyEvalC(fw, { re: 1, im: 0 }).re;
+  const p1 = rPolyEvalC(pw, { re: 1, im: 0 }).re;
+  if (Math.abs(f1) < 1e-12 || Math.abs(p1) < 1e-12) throw new Error("带边为零");
+  const eps = Math.abs(p1 / f1) / Math.sqrt(Math.pow(10, rl_db / 10) - 1);
+  const ew = spectralFactorE(fw, pw, eps);
+  const bwG = fbw * f0;
+  const delta = qu > 0 ? 1 / (qu * fbw) : 0;
+  const n = Math.max(101, Math.min(801, points | 0 || 401));
+  const freq = [], s21db = [], s11db = [];
+  for (let i = 0; i < n; i++) {
+    const fG = f0 - span * bwG + (2 * span * bwG) * i / (n - 1);
+    const om = (fG / f0 - f0 / fG) / fbw;
+    const z = { re: om, im: -delta };
+    const ev = cPolyEval(ew, z);
+    const s21 = cDiv(rPolyEvalC(pw, z),
+                     { re: eps * ev.re, im: eps * ev.im });
+    const s11 = cDiv(rPolyEvalC(fw, z), ev);
+    freq.push(fG);
+    s21db.push(20 * Math.log10(Math.max(Math.hypot(s21.re, s21.im), 1e-15)));
+    s11db.push(20 * Math.log10(Math.max(Math.hypot(s11.re, s11.im), 1e-15)));
+  }
+  return { freq, s21db, s11db };
+}
+/*MATH-END*/
+
+/* ---------------- 响应图 TZ 拖拽（v3 同款：水平拖，px->GHz->Ω 钳制带外） ---------------- */
+function bindRespDrag() {
+  const cv = $("resp");
+  let pendingMove = null;
+  const hit = (px, py) => {
+    for (const t of respTZpx) {
+      if (Math.abs(px - t.x) <= 7 && py >= t.y0 - 4 && py <= t.y0 + 32) return t;
+    }
+    return null;
+  };
+  cv.addEventListener("pointerdown", (ev) => {
+    if (!last) return;
+    const r = cv.getBoundingClientRect();
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
+    const t = hit(px, py);
+    if (!t) return;
+    const stateIdx = stateIndexForTZ(last.zeros[t.idx]);
+    if (stateIdx < 0) return;
+    respDrag = { zi: t.idx, stateIdx };
+    cv.setPointerCapture(ev.pointerId);
+    cv.style.cursor = "ew-resize";
+    ev.preventDefault();
+  });
+  cv.addEventListener("pointermove", (ev) => {
+    const r = cv.getBoundingClientRect();
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
+    if (!respDrag) {
+      cv.style.cursor = hit(px, py) ? "ew-resize" : "default";
+      return;
+    }
+    const pad = { l: 52, r: 16 };
+    const w = cv.clientWidth;
+    const F = last.curves.freq_ghz;
+    const fmin = F[0], fmax = F[F.length - 1];
+    const xc = Math.max(pad.l, Math.min(w - pad.r, px));
+    const fG = fmin + (xc - pad.l) / (w - pad.l - pad.r) * (fmax - fmin);
+    // GHz -> Ω（fl/fh 几何口径），钳制在带外 |Ω| ∈ [1.03, 30]（同 v3）；
+    // 实部按 0.1 MHz 网格量化（可制造的调谐分辨率）
+    const b = bandFB();
+    let om = (fG / b.f0 - b.f0 / fG) / b.fbw;
+    const sgn = om >= 0 ? 1 : -1;
+    om = sgn * Math.min(30, Math.max(1.03, Math.abs(om)));
+    const re = mhzToOm(Math.round(omToMhz(om) * 10) / 10);
+    const old = state.zeros[respDrag.stateIdx];
+    state.zeros[respDrag.stateIdx] = [re, old[1]];
+    // 本地预览：同步移动 last.zeros 里的标记（含共轭副本的 Re）
+    for (const z of last.zeros) {
+      if (Math.abs(z.omega[0] - old[0]) < 1e-6 &&
+          Math.abs(Math.abs(z.omega[1]) - Math.abs(old[1])) < 1e-6) {
+        z.omega[0] = re;
+      }
+    }
+    drawResp();
+    renderTZList();
+    applyLocalPreview();                     // 本地快算，rAF 帧同步
+    clearTimeout(pendingMove);
+    pendingMove = setTimeout(synth, 300);    // 表格/指标节流后端更新
+  });
+  const end = () => {
+    if (respDrag) { respDrag = null; cv.style.cursor = "default"; synth(); }
+  };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+}
+
+/* ---------------- 带外抑制指标 ---------------- */
+function renderSpecs() {
+  const box = $("specs");
+  if (!state.specs.length) {
+    box.innerHTML = `<div class="hint" style="margin:0">暂无指标</div>`;
+    return;
+  }
+  box.innerHTML = state.specs.map((sp, idx) =>
+    `<div class="spec-row">`
+    + `<input type="number" step="1" value="${sp.f1}" data-sf1="${idx}" title="起始频率 MHz">`
+    + `<input type="number" step="1" value="${sp.f2}" data-sf2="${idx}" placeholder="=起" title="终止频率 MHz（留空 = 单点频率指标）">`
+    + `<input type="number" step="1" value="${sp.db}" data-sdb="${idx}" title="要求的抑制 dB">`
+    + `<button data-sdel="${idx}" title="删除">×</button></div>`
+  ).join("");
+  const bind = (sel, key) => {
+    box.querySelectorAll(sel).forEach(inp => {
+      inp.addEventListener("input", () => {
+        const i = +inp.dataset[key];
+        state.specs[i][({ sf1: "f1", sf2: "f2", sdb: "db" })[key]] = inp.value;
+        scheduleSpecSynth();
+      });
+    });
+  };
+  bind("input[data-sf1]", "sf1");
+  bind("input[data-sf2]", "sf2");
+  bind("input[data-sdb]", "sdb");
+  box.querySelectorAll("button[data-sdel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.specs.splice(+btn.dataset.sdel, 1);
+      renderSpecs(); synth();
+    });
+  });
+}
+
+let specTimer = null;
+function scheduleSpecSynth() {
+  clearTimeout(specTimer);
+  specTimer = setTimeout(synth, 350);
+}
+
+/* 快速导入：自由文本 -> 指标行。支持
+   1950-2000 40 / 1950~2000 40dB / 1950 2000 40 / 2050 50 /
+   ≥1950 50 / 1980MHz 45dB / DC-1950 50，# 开头的行忽略。 */
+function parseSpecImport(text) {
+  const out = [], errs = [];
+  text.split(/\r?\n/).forEach((raw, li) => {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || line.startsWith("//")) return;
+    let f1 = null, f2 = null, rest = line;
+    const rm = rest.match(
+      /(\d+(?:\.\d+)?)(?:\s*)(-|~|—|–|至|到)(?:\s*)(\d+(?:\.\d+)?)/);
+    if (rm) {
+      f1 = parseFloat(rm[1]); f2 = parseFloat(rm[3]);
+      rest = rest.replace(rm[0], " ");
+    }
+    const nums = [];
+    rest.replace(/\d+(?:\.\d+)?/g, m => { nums.push(parseFloat(m)); return m; });
+    let db = null;
+    if (f1 != null) {
+      if (nums.length >= 1) db = nums[0];
+      else { errs.push(`第 ${li + 1} 行：缺少 dB 值`); return; }
+    } else if (nums.length >= 3) {
+      f1 = nums[0]; f2 = nums[1]; db = nums[2];
+    } else if (nums.length === 2) {
+      f1 = nums[0]; db = nums[1];
+    } else {
+      errs.push(`第 ${li + 1} 行：无法识别（需要频率和 dB）`);
+      return;
+    }
+    if (!(f1 > 0) || !(db > 0)) {
+      errs.push(`第 ${li + 1} 行：频率和 dB 必须为正数`);
+      return;
+    }
+    if (f2 != null && f2 < f1) { const t = f1; f1 = f2; f2 = t; }
+    out.push({ f1: String(f1), f2: f2 != null ? String(f2) : "", db: String(db) });
+  });
+  return { specs: out, errs };
+}
+
+/* ---------------- 零点自动寻优 ---------------- */
+async function optimizeZeros() {
+  if (!collectSpecs().length) { banner("请先添加至少一条带外抑制指标"); return; }
+  if (!state.zeros.some(([re, im]) => Math.abs(im) < 1e-12)) {
+    banner("当前没有可移动的实数传输零点：请先添加实零点");
+    return;
+  }
+  const btn = $("opt-zeros");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "寻优中…";
+  try {
+    const r = await fetch("/api/optimize", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body()),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "寻优失败"); return; }
+    state.zeros = j.zeros.map(z => z.slice());
+    syncTzNodes();
+    // 展宽寻优改了设计带：把 Δf 偏移回写到偏移输入框（基础 fl/fh 保持不变）
+    if (j.fl_ghz) {
+      state.df1 = Math.round((j.fl_ghz - state.fl) * 1e3 * 1000) / 1000;
+      state.df2 = Math.round((j.fh_ghz - state.fh) * 1e3 * 1000) / 1000;
+      $("df1").value = state.df1;
+      $("df2").value = state.df2;
+    }
+    renderTZList();
+    await synth();
+    banner(j.message, j.feasible ? "ok" : "err");
+  } catch (e) {
+    banner("寻优请求失败：" + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------------- 设计空间扫描：n±1 × 零点数 ---------------- */
+function omToMhz(om) {
+  const b = bandFB();
+  return b.f0 * (0.5 * b.fbw * om + Math.hypot(0.5 * b.fbw * om, 1)) * 1000;
+}
+
+function mhzToOm(fm) {            // 逆映射：Ω = (x²−1)/(x·fbw)，x=f/f0
+  const b = bandFB();
+  const x = fm / (b.f0 * 1000);
+  return (x * x - 1) / (x * b.fbw);
+}
+
+async function runExplore() {
+  if (!collectSpecs().length) {
+    banner("请先添加至少一条带外抑制指标再扫描方案");
+    return;
+  }
+  const btn = $("explore");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "扫描中…";
+  try {
+    const r = await fetch("/api/explore", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body()),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "扫描失败"); return; }
+    banner("");
+    renderExplore(j);
+  } catch (e) {
+    banner("扫描请求失败：" + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+function renderExplore(j) {
+  const rows = j.designs;
+  const best = rows.find(d => d.best);
+  const wid = (j.widen_max_hz || 0) > 0;
+  let h = "<tr><th>N</th><th>零点数</th><th>插损 dB" + (wid ? "<br>需求带内" : "")
+    + "</th><th>最差余量 dB</th>"
+    + (wid ? "<th>展宽 MHz<br>下 / 上</th>" : "")
+    + "<th>零点位置 MHz</th><th></th></tr>";
+  rows.forEach((d, k) => {
+    const cls = [d.is_current ? "cur" : "",
+                 (best && d === best) ? "best" : "",
+                 d.feasible ? "" : "bad"].filter(Boolean).join(" ");
+    const zs = (d.zeros_mhz || []).map(v => v.toFixed(1)).join(", ") || "—";
+    const mg = (d.worst_margin_db >= 0 ? "+" : "") + fmt(d.worst_margin_db, 1);
+    const wcell = wid
+      ? `<td>${(d.widen_mhz[0] || 0).toFixed(1)} / ${(d.widen_mhz[1] || 0).toFixed(1)}</td>`
+      : "";
+    h += `<tr class="${cls}"><td>${d.order}</td><td>${d.n_zeros}</td>`
+      + `<td>${fmt(d.il_center_db, 2)}</td><td>${mg}</td>${wcell}`
+      + `<td>${zs}</td>`
+      + `<td><button data-apply="${k}">应用</button></td></tr>`;
+  });
+  $("explore-table").innerHTML = h;
+  $("explore-note").innerHTML =
+    (best ? "" : "<span style='color:#dc2626'><b>没有可行方案</b>：可提高阶数、"
+      + "增加零点、放宽指标或提高 Q<sub>u</sub>。</span><br>")
+    + `共 ${j.n_designs} 个方案（阶数 `
+    + j.orders.join(" / ")
+    + `），按可行优先、插损最低排序；每个组合的零点位置都已自动寻优`
+    + (wid ? `，并允许向外展宽至多 ${j.widen_pct}% BW/侧（插损 ∝ 1/FBW，需求带内统计）。`
+      : "。")
+    + ` 点击「应用」载入该配置（含展宽后的频带）。`
+    + (j.elapsed_s != null
+      ? `<br><span style="color:var(--mut)">耗时 ${j.elapsed_s.toFixed(1)} s`
+        + `（${j.workers > 1 ? j.workers + " 进程并行" : "串行"}）。</span>`
+      : "")
+    + (rows.some(d => d.note)
+      ? `<br><span style="color:#b45309">注意：有 ${rows.filter(d => d.note).length}`
+        + ` 个组合寻优失败、已退回初始布点（该行余量仅供参考）。</span>`
+      : "");
+  $("explore-card").hidden = false;
+  $("explore-table").querySelectorAll("button[data-apply]").forEach(b => {
+    b.addEventListener("click", () => {
+      const d = rows[+b.dataset.apply];
+      state.order = d.order;
+      $("order").value = d.order;
+      state.zeros = d.zeros.map(z => z.slice());
+      syncTzNodes();
+      if (d.fl_ghz) {
+        state.df1 = Math.round((d.fl_ghz - state.fl) * 1e3 * 1000) / 1000;
+        state.df2 = Math.round((d.fh_ghz - state.fh) * 1e3 * 1000) / 1000;
+        $("df1").value = state.df1;
+        $("df2").value = state.df2;
+      }
+      renderTZList();
+      synth();
+    });
+  });
+}
+
+
+/* ---------------- N+2 耦合矩阵（零极点 -> 矩阵，给 HFSS/物理实现用） ---------------- */
+let lastMatrix = null;
+
+/* ---------------- 实测识别：.s2p -> 零极点 ---------------- */
+let lastPe = null;
+
+async function runPe() {
+  const path = $("pe-path").value.trim();
+  if (!path) { banner("请先填 .s2p 路径"); return; }
+  const btn = $("pe-run");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "提取中…";
+  const b = body();
+  const payload = {
+    path: path,
+    n: $("pe-n").value || null,
+    nz: $("pe-nz").value || null,
+    fit_span: +$("pe-span").value || 3,
+  };
+  if ($("pe-use-design").checked) {
+    payload.f0_ghz = b.f0_ghz;
+    payload.bw_mhz = b.bw_mhz;
+  }
+  if ($("pe-use-order").checked) {
+    // 闭环里阶数是已知的（综合目标给的），显式传比自动扫描稳得多：
+    // 实测数据上自动选阶对拟合域很敏感（1900mea 在 |Ω|≤3/4/6 下选出 n=8/10/7）
+    payload.n = state.order;
+    payload.nz = state.zeros.filter(z => Math.abs(z[1] || 0) < 1e-9).length;
+  }
+  try {
+    const r = await fetch("/api/pe", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "提取失败"); return; }
+    banner("");
+    lastPe = j;
+    renderPe(j);
+  } catch (e) {
+    banner("提取请求失败：" + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+function renderPe(j) {
+  const m = j.metrics;
+  const poles = j.poles || [], zeros = j.zeros || [];
+  $("pe-summary").innerHTML =
+    `<b>n = ${j.n}</b>（带内 ${j.n_inband}）· <b>nz = ${j.nz}</b> · `
+    + `f0 = ${fmt(j.f0_hz / 1e9, 4)} GHz（${j.f0_source}）· BW = ${fmt(j.bw_hz / 1e6, 2)} MHz · `
+    + `拟合域 Ω∈[${fmt(j.fit_span_omega[0], 2)}, ${fmt(j.fit_span_omega[1], 2)}] · ${j.n_points} 点<br>`
+    + `误差 rms = ${m.rms.toExponential(2)}（S11 ${m.rms_s11.toExponential(2)} / S21 ${m.rms_s21.toExponential(2)}）· `
+    + `无源 ${m.passive ? "是" : "否"} · 稳定 ${m.stable ? "是" : "否"}<br>`
+    + `等波纹带回波损耗 ${fmt(j.rl_ripple_db, 2)} dB · ε = ${fmt(j.eps, 4)} · `
+    + `S21 参考面相位 ${fmt(j.s21_phase_deg, 2)}°<br>`
+    + `均匀损耗 δ = ${j.delta_fit == null ? "—" : fmt(j.delta_fit, 5)}`
+    + `（能量残差 ${j.feldtkeller_err == null ? "—" : j.feldtkeller_err.toExponential(2)}）· `
+    + `等效 Q<sub>u</sub> ≈ ${j.qu_fit == null ? "—" : fmt(j.qu_fit, 0)}`
+    + `（下界 ${fmt(j.qu_lower, 0)}）<br>`
+    + `<span style="color:var(--mut)">文件：${j.file.path}`
+    + `（${j.file.n_points} 点，选项行 ${j.file.opt_line || "无"}`
+    + `${j.file.unit_scale ? "，单位已按频带救援 ×" + j.file.unit_scale : ""}）</span>`;
+  $("pe-warn").innerHTML = (j.warnings || []).map(w => "⚠ " + w).join("<br>");
+
+  let h = "<tr><th>#</th><th>腔频 GHz</th><th>Q</th><th>Ω (Re, Im)</th><th></th></tr>";
+  poles.forEach(r => {
+    h += `<tr class="${r.in_band ? "" : "out"}"><td>${r.k}</td>`
+      + `<td>${fmt(r.f_ghz, 4)}</td><td>${fmt(r.q, 1)}</td>`
+      + `<td>${fmt(r.omega[0], 4)}, ${fmt(r.omega[1], 4)}</td>`
+      + `<td>${r.in_band ? "" : "拟合域外"}</td></tr>`;
+  });
+  $("pe-poles").innerHTML = h;
+
+  h = "<tr><th>#</th><th>类型</th><th>Ω (Re, Im)</th><th>频率 GHz</th><th></th></tr>";
+  zeros.forEach(r => {
+    h += `<tr class="${r.in_band ? "" : "out"}"><td>${r.k}</td>`
+      + `<td>${r.kind === "real" ? "实" : "复"}</td>`
+      + `<td>${fmt(r.omega[0], 4)}, ${fmt(r.omega[1], 4)}</td>`
+      + `<td>${r.f_ghz == null ? "—" : fmt(r.f_ghz, 4)}</td>`
+      + `<td>${r.in_band ? "" : "远端"}</td></tr>`;
+  });
+  $("pe-zeros").innerHTML = h;
+
+  const c = (j.candidates || []).filter(x => x.rms != null);
+  h = "<tr><th>n</th><th>nz</th><th>rms</th><th>无源</th><th>阶段</th></tr>";
+  c.sort((a, b) => (a.n - b.n) || (a.nz - b.nz));
+  c.forEach(x => {
+    h += `<tr><td>${x.n}</td><td>${x.nz}</td><td>${x.rms.toExponential(2)}</td>`
+      + `<td>${x.passive ? "是" : "否"}</td><td>${x.stage}</td></tr>`;
+  });
+  $("pe-cands").innerHTML = h;
+
+  drawPe();
+}
+
+function drawPe() {
+  const cv = $("pe-plot");
+  if (!cv || !lastPe || !lastPe.curve) return;
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  const c = lastPe.curve;
+  const f = c.freq_ghz;
+  if (!f.length) return;
+  const lo = Math.min(...c.s21_db, ...c.s11_db);
+  const hi = Math.max(...c.s21_db, ...c.s11_db);
+  const yMin = Math.max(Math.floor(lo / 10) * 10, -120), yMax = Math.ceil(hi / 10) * 10;
+  const padL = 44, padR = 10, padT = 8, padB = 22;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const X = v => padL + (v - f[0]) / (f[f.length - 1] - f[0]) * pw;
+  const Y = v => padT + (yMax - v) / (yMax - yMin) * ph;
+  ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 1;
+  ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#6b7280";
+  const ty = niceTicks(yMin, yMax, 6);
+  ty.ticks.forEach(t => {
+    ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(w - padR, Y(t)); ctx.stroke();
+    ctx.fillText(String(t), 4, Y(t) + 3);
+  });
+  const tx = niceTicks(f[0], f[f.length - 1], 6);
+  tx.ticks.forEach(t => {
+    ctx.beginPath(); ctx.moveTo(X(t), padT); ctx.lineTo(X(t), h - padB); ctx.stroke();
+    ctx.fillText(t.toFixed(3), X(t) - 14, h - 6);
+  });
+  const line = (ys, color, dash) => {
+    ctx.strokeStyle = color; ctx.lineWidth = dash ? 1.6 : 1.1;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    ys.forEach((v, i) => {
+      const y = Y(Math.min(Math.max(v, yMin), yMax));
+      if (i === 0) ctx.moveTo(X(f[i]), y); else ctx.lineTo(X(f[i]), y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  line(c.s21_db, "#2563eb");
+  line(c.s11_db, "#dc2626");
+  line(c.s21_model_db, "#1e3a8a", [4, 3]);
+  line(c.s11_model_db, "#7f1d1d", [4, 3]);
+  ctx.fillStyle = "#374151";
+  ctx.fillText("实线 = 实测 · 虚线 = 提取模型 · 蓝 = S21 · 红 = S11", padL + 4, padT + 10);
+}
+
+async function runMatrix() {
+  const btn = $("matrix-run");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "提取中…";
+  try {
+    const r = await fetch("/api/matrix", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign(body(), { form: $("matrix-form").value })),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "矩阵提取失败"); return; }
+    banner("");
+    renderMatrix(j);
+  } catch (e) {
+    banner("矩阵提取请求失败：" + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+function renderMatrix(j) {
+  lastMatrix = j;
+  const n2 = j.n2;
+  const labels = ["S"];
+  for (let k = 1; k <= j.n; k++) labels.push(String(k));
+  labels.push("L");
+  const cell = (v, i, k) => {
+    const zero = Math.abs(v) < 5e-7;
+    const isPort = (i === 0 || i === n2 - 1 || k === 0 || k === n2 - 1);
+    const cls = [zero ? "z" : "", i === k ? "diag" : "",
+                 (!zero && isPort && i !== k) ? "port" : ""]
+      .filter(Boolean).join(" ");
+    const txt = zero ? "·"
+      : (Math.abs(v) < 0.01 ? v.toExponential(1) : v.toFixed(4));
+    return `<td class="${cls}">${txt}</td>`;
+  };
+  let h = "<tr><th></th>" + labels.map(l => `<th>${l}</th>`).join("") + "</tr>";
+  for (let i = 0; i < n2; i++) {
+    h += `<tr><th>${labels[i]}</th>`;
+    for (let k = 0; k < n2; k++) {
+      const v = j.matrix[i][k];
+      h += cell(Array.isArray(v) ? v[0] : v, i, k);
+    }
+    h += "</tr>";
+  }
+  $("matrix-table").innerHTML = h;
+
+  const v = j.verify || {};
+  const qe = (x) => (x == null ? "—" : x.toFixed(2));
+  const res = j.resonators.map(r =>
+    `${r.k}: ${(r.f_ghz * 1000).toFixed(1)} MHz (M<sub>kk</sub>=${r.m_kk.toFixed(3)})`
+  ).join(" · ");
+  const cross = j.cross.length
+    ? j.cross.map(c => `${labels[c.i]}–${labels[c.j]}=` +
+        (Array.isArray(c.m) ? c.m[0] : c.m).toFixed(4)).join(", ")
+    : "无（纯主线拓扑）";
+  // 拓扑实现（零点填了耦合节点）：照实报「做不出来」，别让人拿假矩阵去闭环
+  let topo = "";
+  if (j.form === "topology") {
+    const edges = (j.edges || []).map(e => `${e[0]}-${e[1]}`).join("、") || "无";
+    topo = j.achievable
+      ? `<div style="color:#047857"><b>拓扑实现</b>：旁路 ${edges}，`
+        + `方式 ${j.method}，拓扑外残差 ${fmt(j.rmse, 9)} —— 已落在指定拓扑上。</div>`
+      : `<div style="color:#b91c1c"><b>这个拓扑做不出来</b>：旁路 ${edges}，`
+        + `拓扑外残差 ${fmt(j.rmse, 6)}（方式 ${j.method}）。矩阵里拓扑内的条目对、`
+        + `响应也几乎对，但闭环永远到不了理想响应 —— 请改零点位置 / 换拓扑`
+        + `（例如 1-3 与 1-4 配成 CQ）/ 增加阶数。</div>`;
+  }
+  $("matrix-note").innerHTML = topo +
+    `<b>Q<sub>e</sub></b>：源端 ${qe(j.qe1)} / 负载端 ${qe(j.qe2)}`
+    + `（FBW ${(j.fbw * 100).toFixed(3)}%，f<sub>0</sub> ${j.f0_ghz.toFixed(4)} GHz）<br>`
+    + `<b>每腔谐振频率</b>：${res}<br>`
+    + `<b>交叉耦合</b>：${cross}<br>`
+    + `<b>自校验</b>：S11 误差 ${(v.s11_err ?? 0).toExponential(1)}，`
+    + `|S21| 误差 ${(v.s21_mag_err ?? 0).toExponential(1)}`
+    + `（S21 相对多项式口径差 ${fmt(v.s21_phase_deg, 1)}° 常数相位，幅度一致）<br>`
+    + `节点序 S,1..N,L；M<sub>kk</sub> &gt; 0 表示该腔频率低于中心；`
+    + `腔间耦合系数 k<sub>ij</sub> = FBW·M<sub>ij</sub>。`;
+  $("matrix-card").hidden = false;
+  try { renderHfsMat(); } catch (e) {}   // hfss仿真页右栏同步
+}
+
+
+/* ---------------- inputs ---------------- */
+function renderTZList() {
+  const box = $("tz-list");
+  if (!state.zeros.length) {
+    box.innerHTML = `<div class="hint" style="margin:0">无零点（全极点）</div>`;
+    return;
+  }
+  // 节点合法性只做「填了没有 / 是不是交叉耦合」的即时提示，真正的校验在后端
+  const nodeBad = (nd) => !!nd && (nd[0] === nd[1] || Math.abs(nd[0] - nd[1]) < 2 ||
+                                   nd[0] < 1 || nd[1] < 1 || nd[0] > state.order ||
+                                   nd[1] > state.order);
+  box.innerHTML = state.zeros.map(([re, im], i) => {
+    const fm = omToMhz(Math.abs(re)).toFixed(1);
+    const txt = Math.abs(im) < 1e-12
+      ? `Ω = ${fmt(re, 3)}（${fm} MHz）`
+      : `Ω = ${fmt(re, 3)} ± ${fmt(Math.abs(im), 3)}j（${fm} MHz）`;
+    const nd = state.tzNodes[i];
+    const cls = nodeBad(nd) ? "node bad" : "node";
+    return `<div class="tz-row"><span class="mono">${txt}</span>
+      <input class="${cls}" data-i="${i}" data-k="0" type="number" step="1" min="1"
+             placeholder="i" value="${nd ? nd[0] : ""}">
+      <input class="${cls}" data-i="${i}" data-k="1" type="number" step="1" min="1"
+             placeholder="j" value="${nd ? nd[1] : ""}">
+      <button class="del" data-i="${i}" title="删除">✕</button></div>`;
+  }).join("");
+  box.querySelectorAll(".del").forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.i);
+      state.zeros.splice(i, 1);
+      state.tzNodes.splice(i, 1);
+      renderTZList(); synth();
+    };
+  });
+  box.querySelectorAll("input.node").forEach(inp => {
+    inp.onchange = () => {
+      const i = Number(inp.dataset.i), k = Number(inp.dataset.k);
+      const v = inp.value.trim() === "" ? null : Math.round(+inp.value);
+      let nd = state.tzNodes[i];
+      if (v === null) {
+        // 一边清空 = 该零点不指定拓扑（两个都要有）
+        nd = null;
+      } else {
+        nd = nd ? nd.slice() : [null, null];
+        nd[k] = v;
+        if (nd[0] === null || nd[1] === null) nd = null;   // 只填一个 = 还没填完
+      }
+      state.tzNodes[i] = nd;
+      renderTZList(); synth();
+    };
+  });
+}
+
+function bindInputs() {
+  const sync = () => {
+    state.order = Math.max(2, Math.min(12, Math.round(+$("order").value || 5)));
+    // 输入框单位 MHz，内部状态保持 GHz
+    const fl = +$("fl").value / 1000, fh = +$("fh").value / 1000;
+    if (isFinite(fl) && isFinite(fh) && fh > fl + 1e-9) {
+      state.fl = fl; state.fh = fh;
+    }
+    state.df1 = +$("df1").value || 0;
+    state.df2 = +$("df2").value || 0;
+    state.rl = +$("rl").value || 22;
+    state.qu = Math.max(0, +$("qu").value || 0);
+    state.span = Math.min(40, Math.max(0.5, +$("span").value || 4));
+    const el = effFL() * 1000, eh = effFH() * 1000;
+    $("band-eff").innerHTML =
+      `设计带 <b>${el.toFixed(1)} – ${eh.toFixed(1)} MHz</b>` +
+      ((state.df1 || state.df2)
+        ? `（Δf MHz：${state.df1} / +${state.df2}）` : "");
+  };
+  for (const id of ["order", "fl", "fh", "df1", "df2", "rl", "qu", "span"]) {
+    $(id).addEventListener("change", () => { sync(); synth(); });
+  }
+  $("tz-add-btn").onclick = () => {
+    const re = +$("tz-re").value || 0, im = +$("tz-im").value || 0;
+    if (Math.hypot(re, im) <= 1.0) { banner("|Ω| 必须大于 1"); return; }
+    banner("");
+    state.zeros.push([round2(re), round2(im)]);
+    const ni = $("tz-i").value.trim(), nj = $("tz-j").value.trim();
+    state.tzNodes.push((ni === "" || nj === "")
+      ? null : [Math.round(+ni), Math.round(+nj)]);
+    $("tz-i").value = ""; $("tz-j").value = "";
+    renderTZList(); synth();
+  };
+  $("add-spec").onclick = () => {
+    // 默认给一条贴上带边的示意指标：上带边 + 10% BW 处 40 dB
+    const f1 = Math.round((state.fh + 0.1 * (state.fh - state.fl)) * 1000);
+    state.specs.push({ f1: String(f1), f2: "", db: "40" });
+    renderSpecs(); synth();
+  };
+  $("spec-import-btn").onclick = () => {
+    const res = parseSpecImport($("spec-import").value);
+    banner(res.errs.length ? res.errs.join("<br>") : "");
+    if (!res.specs.length) return;
+    state.specs = res.specs;
+    renderSpecs(); synth();
+  };
+  $("opt-zeros").onclick = optimizeZeros;
+  $("explore").onclick = runExplore;
+  $("matrix-btn").onclick = runMatrix;
+  $("pe-btn").onclick = () => { $("pe-card").hidden = false;
+    $("pe-card").scrollIntoView({ block: "nearest" }); };
+  $("pe-run").onclick = runPe;
+  $("matrix-run").onclick = runMatrix;
+  $("matrix-form").onchange = runMatrix;
+  $("matrix-copy").onclick = () => {
+    if (!lastMatrix) { banner("请先提取矩阵"); return; }
+    const txt = JSON.stringify(lastMatrix, null, 1);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(
+        () => { $("matrix-copy").textContent = "已复制"; setTimeout(
+          () => { $("matrix-copy").textContent = "复制 JSON"; }, 1200); },
+        () => banner("复制失败：浏览器不允许剪贴板"));
+    } else {
+      banner("当前环境不支持剪贴板，请用导出 JSON");
+    }
+  };
+  $("run").onclick = () => { sync(); synth(); };
+  $("reset").onclick = () => {
+    state.order = DEFAULTS.order; state.fl = DEFAULTS.fl;
+    state.fh = DEFAULTS.fh; state.rl = DEFAULTS.rl;
+    state.qu = DEFAULTS.qu; state.span = DEFAULTS.span;
+    state.df1 = 0; state.df2 = 0;
+    state.zeros = DEFAULTS.zeros.map(z => z.slice());
+    state.tzNodes = DEFAULTS.zeros.map(() => null);
+    state.specs = DEFAULT_SPECS.map(s => ({ ...s }));
+    $("order").value = state.order; $("fl").value = (state.fl * 1000).toFixed(1);
+    $("fh").value = (state.fh * 1000).toFixed(1); $("rl").value = state.rl;
+    $("qu").value = state.qu; $("span").value = state.span;
+    $("df1").value = 0; $("df2").value = 0;
+    renderTZList(); renderSpecs(); synth();
+  };
+  $("export").onclick = () => {
+    if (!last) return;
+    const b = bandFB();
+    const payload = {
+      f0_ghz: b.f0, bw_mhz: b.fbw * b.f0 * 1000, order: state.order,
+      rl_db: state.rl,
+      epsilon_eval: last.eps,
+      transmission_zeros: last.zeros,
+      reflection_zeros: last.reflection,
+      prototype_poles: last.poles,
+      polynomials: last.polys,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)],
+      { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `pz_${state.order}pole_${b.f0.toFixed(2)}GHz.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  return sync;
+}
+
+/* ---------------- tooltip ---------------- */
+function bindTip() {
+  const cv = $("resp"), tip = $("tip");
+  cv.addEventListener("mousemove", (ev) => {
+    if (!last) return;
+    if (respDrag) { tip.style.display = "none"; return; }
+    const r = cv.getBoundingClientRect();
+    const pad = { l: 52, r: 16 };
+    const w = cv.clientWidth;
+    const F = last.curves.freq_ghz;
+    const fmin = F[0], fmax = F[F.length - 1];
+    const frac = (ev.clientX - r.left - pad.l) / (w - pad.l - pad.r);
+    const f = fmin + Math.max(0, Math.min(1, frac)) * (fmax - fmin);
+    const i = Math.max(0, Math.min(F.length - 1,
+      Math.round((f - fmin) / (fmax - fmin) * (F.length - 1))));
+    tip.style.display = "block";
+    tip.style.left = (ev.clientX + 12) + "px";
+    tip.style.top = (ev.clientY + 10) + "px";
+    tip.innerHTML = `${F[i].toFixed(4)} GHz<br>S21 ${last.curves.s21_db[i].toFixed(2)} dB<br>S11 ${last.curves.s11_db[i].toFixed(2)} dB`;
+  });
+  cv.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+}
+
+/* ---------------- boot ---------------- */
+window.addEventListener("resize", () => { drawResp(); });
+// URL 参数覆盖默认（?order=7&rl=20&qu=500&span=8&fl=1.882&fh=1.938&zeros=2.5,-2.5,1.8+0.6j）
+// fl/fh 参数单位 GHz（内部口径不变）；输入框显示 MHz
+// 兼容旧参数 f0/bw（自动换算成 fl/fh）
+let AUTO_MATRIX = false;          // ?matrix=1 时启动后自动提取并展开矩阵卡片
+(() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    AUTO_MATRIX = q.get("matrix") === "1";
+    const num = (k, lo, hi, d) => {
+      const v = parseFloat(q.get(k));
+      return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+    };
+    DEFAULTS.order = Math.round(num("order", 2, 12, DEFAULTS.order));
+    DEFAULTS.rl = num("rl", 5, 45, DEFAULTS.rl);
+    DEFAULTS.qu = num("qu", 0, 1e6, DEFAULTS.qu);
+    DEFAULTS.span = num("span", 0.5, 40, DEFAULTS.span);
+    if (q.has("fl") && q.has("fh")) {
+      const flv = parseFloat(q.get("fl")), fhv = parseFloat(q.get("fh"));
+      if (isFinite(flv) && isFinite(fhv) && fhv > flv) {
+        DEFAULTS.fl = flv; DEFAULTS.fh = fhv;
+      }
+    } else if (q.has("f0") || q.has("bw")) {
+      const f0 = num("f0", 0.001, 100, Math.sqrt(DEFAULTS.fl * DEFAULTS.fh));
+      const bwM = num("bw", 0.01, 1e4, (DEFAULTS.fh - DEFAULTS.fl) * 1000);
+      const r = 0.5 * bwM / 1000 / f0;
+      const s = Math.sqrt(1 + r * r);
+      DEFAULTS.fl = f0 * (s - r); DEFAULTS.fh = f0 * (s + r);
+    }
+    const zs = q.get("zeros");
+    if (zs) {
+      const arr = [];
+      for (const tok of zs.split(",")) {
+        const t = tok.trim();
+        if (!t) continue;
+        const m = t.match(/^(-?[\d.]+)(?:\s*\+\s*(-?[\d.]+)j)?$/);
+        if (m) arr.push([parseFloat(m[1]), m[2] ? parseFloat(m[2]) : 0]);
+      }
+      if (arr.length) DEFAULTS.zeros = arr;
+    }
+    const df1 = num("df1", -1e4, 1e4, 0), df2 = num("df2", -1e4, 1e4, 0);
+    $("order").value = DEFAULTS.order; $("fl").value = (DEFAULTS.fl * 1000).toFixed(1);
+    $("fh").value = (DEFAULTS.fh * 1000).toFixed(1); $("rl").value = DEFAULTS.rl;
+    $("qu").value = DEFAULTS.qu; $("span").value = DEFAULTS.span;
+    $("df1").value = df1; $("df2").value = df2;
+    state.order = DEFAULTS.order; state.fl = DEFAULTS.fl;
+    state.fh = DEFAULTS.fh; state.rl = DEFAULTS.rl;
+    state.qu = DEFAULTS.qu; state.span = DEFAULTS.span;
+    state.df1 = df1; state.df2 = df2;
+    state.zeros = DEFAULTS.zeros.map(z => z.slice());
+    state.tzNodes = DEFAULTS.zeros.map(() => null);
+  } catch (e) { /* 忽略坏参数，用默认值 */ }
+})();
+renderTZList();
+renderSpecs();
+const syncInputs = bindInputs();
+syncInputs();
+bindRespDrag();
+bindTip();
+synth();
+if (AUTO_MATRIX) setTimeout(runMatrix, 400);
+
+/* ===================== 第 3 页：snp 调谐 ===================== */
+let lastCk = null;
+
+function parsePorts(txt) {
+  const out = [];
+  for (const tok of String(txt || "").split(/[,，\s]+/)) {
+    const v = parseInt(tok, 10);
+    if (Number.isFinite(v) && v >= 1) out.push(v);
+  }
+  return out;
+}
+
+function drawCkResp() {
+  const cv = $("ck-resp");
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  if (!lastCk) return;
+  const pad = { l: 52, r: 16, t: 12, b: 28 };
+  const x0 = pad.l, x1 = w - pad.r, y0 = pad.t, y1 = h - pad.b;
+  const F = lastCk.curve.f_ghz;
+  const fmin = F[0], fmax = F[F.length - 1];
+  const mapX = f => x0 + (f - fmin) / (fmax - fmin) * (x1 - x0);
+  let mn = 0;
+  for (const v of lastCk.curve.s21_db) if (v < mn) mn = v;
+  for (const v of lastCk.curve.s11_db) if (v < mn) mn = v;
+  const ymin = Math.min(Math.max(Math.floor(mn / 10) * 10, -120), -40);
+  const ymax = 0;
+  const mapY = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+  const yTicks = niceTicks(ymin, ymax, 8);
+  const xTicks = niceTicks(fmin, fmax, 8);
+  const m = lastCk.metrics;
+
+  // 通带阴影
+  if (isFinite(m.f_lo_ghz) && isFinite(m.f_hi_ghz)) {
+    ctx.fillStyle = "#eef2ff";
+    ctx.fillRect(mapX(m.f_lo_ghz), y0,
+                 mapX(m.f_hi_ghz) - mapX(m.f_lo_ghz), y1 - y0);
+  }
+  ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#6b7280";
+  ctx.font = "11px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const ydec = yTicks.step < 1 ? 1 : 0;
+  for (const v of yTicks.ticks) {
+    const y = mapY(v);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(v.toFixed(ydec), x0 - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const xdec = xTicks.step < 0.01 ? 4 : (xTicks.step < 0.1 ? 3 : 2);
+  for (const f of xTicks.ticks) {
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(f.toFixed(xdec), x, y1 + 6);
+  }
+
+  // 目标带边虚线
+  const t = lastCk.tuning.target;
+  ctx.strokeStyle = "#a5b4fc"; ctx.setLineDash([4, 3]);
+  for (const f of [t.f_lo_ghz, t.f_hi_ghz]) {
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const drawLine = (arr, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = mapX(F[i]), y = mapY(Math.max(v, ymin));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  drawLine(lastCk.curve.s22_db, "rgba(37,99,235,.45)", 1.2);
+  drawLine(lastCk.curve.s11_db, "#2563eb", 1.5);
+  drawLine(lastCk.curve.s21_db, "#dc2626", 1.8);
+
+  // 传输零点标注
+  ctx.fillStyle = "#7c3aed";
+  ctx.font = "10.5px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  for (const z of (m.tx_zeros || [])) {
+    const x = mapX(z.f_ghz);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText("TZ " + fmt(z.f_ghz, 3), x, y0 + 12);
+  }
+}
+
+function renderCk(j) {
+  lastCk = j;
+  const c = j.check, m = j.metrics;
+  $("ck-chips").innerHTML = [
+    chip("端口数", j.n_ports),
+    chip("频点数", c.nfreq),
+    chip("频段 GHz", fmt(c.f_start_ghz, 2) + "–" + fmt(c.f_stop_ghz, 2)),
+    chip("参考阻抗 Ω", fmt(j.z0, 0)),
+    chip("互易误差", c.reciprocity.toExponential(1),
+         c.reciprocity < 1e-9 ? "ok" : "warn"),
+    chip("无源 max σ", fmt(c.passivity_max_sv, 5),
+         c.passivity_max_sv < 1.001 ? "ok" : "warn"),
+  ].join("");
+
+  $("ck-metrics").innerHTML = [
+    chip("通带下限 GHz", fmt(m.f_lo_ghz, 4)),
+    chip("通带上限 GHz", fmt(m.f_hi_ghz, 4)),
+    chip("带宽 MHz", fmt(m.bw_mhz, 1)),
+    chip("中心 GHz", fmt(m.fc_ghz, 4)),
+    chip("相对带宽", fmt(m.fbw * 100, 2) + "%"),
+    chip("通带纹波 dB", fmt(m.ripple_db, 2), m.ripple_db < 0.5 ? "ok" : "warn"),
+    chip("回波 max dB", fmt(m.rl_max_db, 1), m.rl_max_db < -15 ? "ok" : "bad"),
+    chip("回波 min dB", fmt(m.rl_min_db, 1), m.rl_min_db < -20 ? "ok" : "warn"),
+    chip("S21 峰值 dB", fmt(m.s21_peak_db, 2), m.s21_peak_db > -0.5 ? "ok" : "warn"),
+    chip("回波峰个数", (m.rl_peaks || []).length,
+         (m.rl_peaks || []).length >= j.tuning.target.n ? "ok" : "bad"),
+  ].join("");
+
+  const tz = (m.tx_zeros || []).map(z => `${fmt(z.f_ghz, 4)} GHz（${fmt(z.db, 0)} dB）`);
+  const rl = (m.rl_peaks || []).map(z => `${fmt(z.f_ghz, 4)}（${fmt(z.db, 1)}）`);
+  $("ck-zeros").innerHTML =
+    `<b>传输零点</b>：${tz.length ? tz.join(" · ") : "未检出"}<br>` +
+    `<b>回波损耗极小点</b>：${rl.length ? rl.join(" · ") : "未检出"}` +
+    `　（${j.tuning.target.n} 阶应有 ${j.tuning.target.n} 个回波峰）`;
+
+  const rows = j.tuning.items.map(it => {
+    const df = it.df_mhz;
+    const cls = df == null ? "" : (Math.abs(df) < 8 ? "ok" : (Math.abs(df) < 30 ? "warn" : "bad"));
+    const dir = df == null ? "—"
+      : (Math.abs(df) < 8 ? "基本到位"
+        : (df > 0 ? `偏高 ${fmt(df, 1)} MHz → 调低` : `偏低 ${fmt(-df, 1)} MHz → 调高`));
+    return `<tr>
+      <td>腔${it.cavity}</td>
+      <td>${it.port}</td>
+      <td>${it.f_meas_ghz == null ? "—" : fmt(it.f_meas_ghz, 4)}</td>
+      <td>${fmt(it.f_target_ghz, 4)}</td>
+      <td class="${cls}">${df == null ? "—" : (df > 0 ? "+" : "") + fmt(df, 1)}</td>
+      <td>${it.omega == null ? "—" : fmt(it.omega, 3)}</td>
+      <td>${fmt(it.gd_peak_ns, 2)}</td>
+      <td>${it.on_cavity ? '<span style="color:#059669">✓ 谐振</span>'
+                          : '<span style="color:#b45309">✗ 不在腔上</span>'}</td>
+      <td style="text-align:left">${dir}</td>
+    </tr>`;
+  }).join("");
+  $("ck-tuning").innerHTML =
+    `<thead><tr><th>腔</th><th>端口</th><th>实测 GHz</th><th>目标 GHz</th>
+     <th>Δf MHz</th><th>Ω</th><th>群时延 ns</th><th>状态</th>
+     <th style="text-align:left">建议</th></tr></thead><tbody>${rows}</tbody>`;
+
+  // 端到端 -99 dB 这类假象要醒目
+  const warn = [];
+  if (m.s21_peak_db < -3) {
+    warn.push(`端到端传输只有 ${fmt(m.s21_peak_db, 1)} dB —— 腔端口端接方式可能不对` +
+              `（当前：${j.termination === "open" ? "开路" : "自定义"}）。` +
+              `HFSS 内部 lump port 是 50 Ω，必须选「开路 Γ=+1」才能恢复真实响应。`);
+  }
+  const dead = j.tuning.items.filter(it => !it.on_cavity);
+  if (dead.length) {
+    warn.push(`腔 ${dead.map(d => d.cavity).join("、")} 的端口群时延 <3 ns，` +
+              `说明这些 lump port 没接在谐振腔上，其腔频不可信。`);
+  }
+  $("ck-warn-card").hidden = !warn.length;
+  $("ck-warn").innerHTML = warn.map(t => "⚠️ " + t).join("<br>");
+
+  drawCkResp();
+}
+
+async function runCircuit() {
+  const btn = $("ck-run");
+  const path = $("ck-path").value.trim();
+  if (!path) { banner("请先填 .sNp 文件路径"); return; }
+  const ext = parsePorts($("ck-ext").value);
+  const cav = parsePorts($("ck-cav").value);
+  if (ext.length < 2) { banner("外部端口至少要 2 个"); return; }
+  if (!cav.length) { banner("请给出腔端口"); return; }
+
+  const payload = {
+    path,
+    external_ports: ext,
+    cavity_ports: cav,
+    order: parseInt($("ck-order").value, 10) || cav.length,
+    f0_ghz: parseFloat($("ck-f0").value) || null,
+    bw_mhz: parseFloat($("ck-bw").value) || null,
+  };
+  const term = $("ck-term").value;
+  if (term === "open") { /* 默认开路，不传 */ }
+  else if (term === "z50") payload.cavity_z_ohm = 50;
+  else if (term === "short") payload.cavity_short = true;
+  else {
+    const z = parseFloat($("ck-z").value);
+    if (!(z > 0)) { banner("端接阻抗必须 > 0"); return; }
+    payload.cavity_z_ohm = z;
+  }
+
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = "分析中…";
+  try {
+    const r = await fetch("/api/circuit", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "分析失败"); return; }
+    banner("");
+    renderCk(j);
+  } catch (e) {
+    banner("分析请求失败：" + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+$("ck-run").addEventListener("click", runCircuit);
+$("ck-term").addEventListener("change", () => {
+  $("ck-zwrap").hidden = $("ck-term").value !== "custom";
+});
+
+/* ---------------- Ansys 联动页 ---------------- */
+let hfMeas = null;
+let hfStatusLoaded = false;
+/* 绑定表状态：variables = HFSS 设计变量表；roles = 自由度（来自目标矩阵）；
+   binding = 角色 key → HFSS 变量名；limits/steps/caps/enabled 都按角色 key 存。
+   topo = HFSS 模型的耦合结构（腔数 + 交叉耦合），目标矩阵按它实现。 */
+const hfState = {
+  variables: {}, roles: null, roleSource: "",
+  binding: {}, limits: {}, enabled: {},
+  firstStep: {}, fsEdited: {},
+  topo: { n: 8, bypass: [{ i: 1, j: 3, frozen: true },
+                         { i: 1, j: 4, frozen: false }] },
+};
+const KIND_LABEL = { res: "谐振", coup: "耦合", tap: "抽头" };
+const rnd4 = (x) => Math.round(+x * 1e4) / 1e4;
+
+async function hfPost(payload) {
+  const r = await fetch("/api/hfss", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return await r.json();
+}
+function hfCfg() {
+  return {
+    project: $("hf-project").value.trim(),
+    design: $("hf-design").value.trim(),
+    setup: $("hf-setup").value.trim() || "Setup1",
+    sweep: $("hf-sweep").value.trim() || "Sweep",
+  };
+}
+/* 综合页的设计带（含展宽 Δf）—— 后端 _effective_band 的前端同款。
+   Ansys 页的「提取 / 对比」与 ASM 闭环都用这一把尺，口径才不会各说各话。
+   单位：state.fl / state.fh 是 GHz，state.df1 / state.df2 是 MHz。 */
+function synBand() {
+  const fl = state.fl + (state.df1 || 0) / 1000;
+  const fh = state.fh + (state.df2 || 0) / 1000;
+  const f0 = Math.sqrt(fl * fh);
+  return { f0_ghz: f0, bw_mhz: (fh - fl) * 1000, fl_ghz: fl, fh_ghz: fh };
+}
+function hfFollow() {
+  const el = $("hf-follow");
+  return !el || el.checked;
+}
+/* 把综合页的 f0 / BW 同步进输入框（只显示用，读取走 hfTarget） */
+function hfSyncTarget() {
+  if (!hfFollow()) {
+    $("hf-f0").readOnly = false; $("hf-bw").readOnly = false;
+    return;
+  }
+  const b = synBand();
+  $("hf-f0").value = (Math.round(b.f0_ghz * 1e6) / 1e6);
+  $("hf-bw").value = (Math.round(b.bw_mhz * 1e4) / 1e4);
+  $("hf-f0").readOnly = true; $("hf-bw").readOnly = true;
+}
+function hfTarget() {
+  const span = parseFloat($("hf-span").value) || 1.2;
+  if (hfFollow()) {
+    const b = synBand();
+    if (b.bw_mhz > 0) return { f0_ghz: b.f0_ghz, bw_mhz: b.bw_mhz, span };
+  }
+  return {
+    f0_ghz: parseFloat($("hf-f0").value) || 2.684,
+    bw_mhz: parseFloat($("hf-bw").value) || 190,
+    span: span,
+  };
+}
+function hfSay(msg, kind) {
+  $("hf-msg").innerHTML = msg
+    ? `<span style="color:${kind === "err" ? "#b91c1c" : "#065f46"}">${msg}</span>` : "";
+}
+
+async function hfStatus() {
+  try {
+    const j = await hfPost({ action: "status" });
+    if (!j.ok) { hfSay(j.message || j.error || "状态读取失败", "err"); return; }
+    const s = j.state || {};
+    if (!$("hf-project").value) $("hf-project").value = s.project || "";
+    if (!$("hf-design").value) $("hf-design").value = s.design || "";
+    if (!$("hf-setup").value) $("hf-setup").value = s.setup || "Setup1";
+    if (!$("hf-sweep").value) $("hf-sweep").value = s.sweep || "Sweep";
+    $("hf-chips").innerHTML = chip("PyAEDT", j.pyaedt ? "可用" : "未安装",
+                                   j.pyaedt ? "ok" : "bad");
+    hfStatusLoaded = true;
+  } catch (e) { hfSay("状态请求失败：" + e.message, "err"); }
+}
+
+async function hfConfigure() {
+  const j = await hfPost(Object.assign({ action: "configure" }, hfCfg()));
+  if (j.ok && j.state) {
+    hfSay(`配置：${j.state.project} / ${j.state.design} · ${j.state.setup}:${j.state.sweep}`);
+  }
+  return j;
+}
+
+async function hfProjects() {
+  hfSay("正在附加 AEDT 列工程…");
+  try {
+    const j = await hfPost({ action: "projects" });
+    if (!j.ok) {
+      $("hf-conn").textContent = "";
+      hfSay(j.message || "没有可用的 AEDT 会话", "err");
+      return;
+    }
+    let h = "";
+    for (const p of j.projects || []) {
+      for (const d of (p.designs || [])) {
+        h += `<button class="btn-sm" data-proj="${p.name}" data-des="${d}" ` +
+             `style="margin:2px 2px 0 0">${p.name} / ${d}</button>`;
+      }
+    }
+    $("hf-conn").innerHTML = (j.projects || []).length
+      ? ("AEDT 里已打开（点一下填入）：<br>" + h)
+      : "AEDT 里没有打开的工程";
+    hfSay(`活动工程：${j.active_project || "—"} / ${j.active_design || "—"}`);
+    $("hf-conn").querySelectorAll("button[data-proj]").forEach(b => {
+      b.addEventListener("click", async () => {
+        $("hf-project").value = b.dataset.proj;
+        $("hf-design").value = b.dataset.des;
+        await hfConfigure();
+        await hfRead();
+      });
+    });
+  } catch (e) { hfSay("列工程失败：" + e.message, "err"); }
+}
+
+async function hfRead(opts) {
+  const keepBinding = !!(opts && opts.keepBinding);
+  await hfConfigure();
+  hfSay("读取变量中…");
+  try {
+    const j = await hfPost({ action: "read" });
+    if (!j.ok) { hfSay(j.message || "读取失败", "err"); return; }
+    // read 的 values 是 {name: {value, unit, expr, role, index}}
+    hfState.variables = j.values || {};
+    const st = (j.setups || [])[0];
+    if (st) {
+      $("hf-setup").value = st.name;
+      if ((st.sweeps || [])[0]) $("hf-sweep").value = st.sweeps[0];
+    }
+    if (!keepBinding) {
+      // 顺序要紧：先取回保存的**拓扑**，再按它生成自由度，最后才套绑定
+      // （角色 key 随拓扑变，先套绑定会把不存在的 key 留在表里）
+      const saved = await hfFetchSaved();
+      if (saved && saved.topo) hfApplySavedTopo(saved.topo);
+      await hfLoadRoles();
+      if (saved) hfApplySavedBinding(saved);
+    }
+    renderHfBind();
+    $("hf-chips").innerHTML =
+      chip("设计变量", Object.keys(hfState.variables).length) +
+      chip("自由度", (hfState.roles || []).length) +
+      chip("工程", j.project || "—") + chip("设计", j.design || "—") +
+      chip("端口", (j.ports || []).length) +
+      chip("已有解", (j.solutions || []).length) +
+      chip("耗时", (j.elapsed_s || 0) + " s");
+    hfSay(j.message || "");
+  } catch (e) { hfSay("读取请求失败：" + e.message, "err"); }
+}
+
+/* ---- 拓扑：HFSS 模型的耦合结构 ---- */
+function hfTopoPayload() {
+  const n = Math.max(2, Math.min(24, parseInt($("hf-topo-n").value, 10) || 8));
+  return { n, bypass: (hfState.topo.bypass || []).map(b => ({
+    i: +b.i, j: +b.j, frozen: !!b.frozen })) };
+}
+function hfTopoNote(msg, kind) {
+  const el = $("hf-topo-note");
+  if (!el) return;
+  el.innerHTML = msg
+    ? `<span style="color:${kind === "err" ? "#b91c1c"
+                            : (kind === "warn" ? "#b45309" : "var(--muted)")}">${msg}</span>`
+    : "";
+}
+function renderHfTopo() {
+  const n = Math.max(2, Math.min(24, parseInt($("hf-topo-n").value, 10) || 8));
+  hfState.topo.n = n;
+  const rows = hfState.topo.bypass || [];
+  const nodeName = (k) => (k === 0 ? "S" : (k === n + 1 ? "L" : String(k)));
+  let h = '<table class="bind-tbl"><tr><th>腔 i</th><th>腔 j</th>'
+        + '<th>含义</th><th title="勾上 = 几何写死，闭环不优化它">写死</th>'
+        + '<th></th></tr>';
+  rows.forEach((b, idx) => {
+    const i = +b.i, k = +b.j;
+    const meaning = (i === 0 || k === n + 1)
+      ? `CT（${nodeName(i)} ↔ ${nodeName(k)}）`
+      : `腔 ${i} ↔ 腔 ${k}`;
+    h += `<tr><td><input class="mono" type="number" min="0" max="${n + 1}" step="1"`
+      + ` data-ti="${idx}" value="${i}"></td>`
+      + `<td><input class="mono" type="number" min="0" max="${n + 1}" step="1"`
+      + ` data-tj="${idx}" value="${k}"></td>`
+      + `<td>${meaning}</td>`
+      + `<td class="ctr"><input type="checkbox" data-tf="${idx}"`
+      + (b.frozen ? " checked" : "") + ' title="几何写死，不参与迭代"></td>'
+      + `<td><button class="btn-sm danger" data-tdel="${idx}">删</button></td></tr>`;
+  });
+  if (!rows.length) {
+    h += `<tr><td colspan="5" class="hint">还没有交叉耦合（纯主线 = 无有限零点）。
+          综合里有有限零点时，在这里加产生它的窗口。</td></tr>`;
+  }
+  h += "</table>";
+  $("hf-topo-wrap").innerHTML = h;
+
+  const readIdx = (inp, attr) => parseInt(inp.dataset[attr], 10);
+  document.querySelectorAll("#hf-topo-wrap input[data-ti]").forEach(inp =>
+    inp.addEventListener("change", () => {
+      const b = hfState.topo.bypass[readIdx(inp, "ti")];
+      if (b) b.i = Math.round(+inp.value);
+      renderHfTopo();
+    }));
+  document.querySelectorAll("#hf-topo-wrap input[data-tj]").forEach(inp =>
+    inp.addEventListener("change", () => {
+      const b = hfState.topo.bypass[readIdx(inp, "tj")];
+      if (b) b.j = Math.round(+inp.value);
+      renderHfTopo();
+    }));
+  document.querySelectorAll("#hf-topo-wrap input[data-tf]").forEach(inp =>
+    inp.addEventListener("change", () => {
+      const b = hfState.topo.bypass[readIdx(inp, "tf")];
+      if (b) b.frozen = inp.checked;
+    }));
+  document.querySelectorAll("#hf-topo-wrap button[data-tdel]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      hfState.topo.bypass.splice(readIdx(btn, "tdel"), 1);
+      renderHfTopo();
+    }));
+}
+function hfTopoAdd() {
+  const n = hfState.topo.n;
+  const have = new Set((hfState.topo.bypass || []).map(b => `${b.i}-${b.j}`));
+  // 找一个还没用过的跨 2 组合（从腔 1 出发最常见）
+  for (let k = 3; k <= n; k++) {
+    if (!have.has(`1-${k}`)) {
+      hfState.topo.bypass.push({ i: 1, j: k, frozen: false });
+      renderHfTopo();
+      return;
+    }
+  }
+  hfState.topo.bypass.push({ i: 1, j: Math.min(3, n), frozen: false });
+  renderHfTopo();
+}
+/* 从综合页矩阵里挑出交叉耦合（只作为起点，用户再删改） */
+function hfTopoFromMatrix() {
+  if (!lastMatrix || !lastMatrix.matrix) {
+    hfTopoNote("综合页还没提取矩阵，先到「综合」页点「提取」", "err");
+    return;
+  }
+  const m = lastMatrix.matrix, n2 = lastMatrix.n2, out = [];
+  for (let i = 0; i < n2; i++) {
+    for (let k = i + 2; k < n2; k++) {
+      const v = m[i][k];
+      const x = Array.isArray(v) ? v[0] : v;
+      if (Math.abs(+x || 0) > 1e-9) out.push({ i, j: k, frozen: false });
+    }
+  }
+  hfState.topo.bypass = out;
+  hfState.topo.n = n2 - 2;
+  $("hf-topo-n").value = String(n2 - 2);
+  renderHfTopo();
+  hfTopoNote(`从综合矩阵推出 ${out.length} 条交叉耦合：` +
+             (out.map(b => `M(${b.i},${b.j})`).join("、") || "无") +
+             "。请对照 HFSS 模型删掉不存在的窗口。", "warn");
+}
+/* 按**实际综合零点**实测一批候选拓扑 —— 「要实现 N 个零点得用什么旁路结构」。
+   拓扑能装几个零点不是固定属性（实测 (1,3)+(2,4) 对称零点只给 1 个、
+   非对称给 2 个），所以必须拿真实零点去跑旋转对齐，不能查表。 */
+async function hfTopoSuggest() {
+  const t = hfTopoPayload();
+  hfTopoNote("正在按综合零点实测候选拓扑（约 5–10 秒）…");
+  try {
+    const j = await hfPost(Object.assign({
+      action: "topo_suggest", topo: t,
+      opts: { budget: 0.8, top_k: 6 } }, body()));
+    if (!j.ok) { hfTopoNote(j.message || "建议失败", "err"); return; }
+    renderHfTopoSug(j);
+  } catch (e) { hfTopoNote("建议请求失败：" + e.message, "err"); }
+}
+function renderHfTopoSug(j) {
+  const el = $("hf-topo-sug");
+  if (!el) return;
+  const cur = j.current;
+  const nodeName = (k) => (k === 0 ? "S" : (k === (hfState.topo.n || 8) + 1 ? "L" : String(k)));
+  let h = `<div class="hint" style="margin-top:6px">综合有限零点 <b>${j.n_zeros}</b> 个`
+        + (j.zeros && j.zeros.length
+           ? `（${j.zeros.map(z => Number(z).toFixed(2)).join("、")}）` : "")
+        + `；实测 ${j.tried} 个候选，${Number(j.elapsed_s || 0).toFixed(1)} 秒。</div>`;
+  if (j.off_axis && j.off_axis.length) {
+    h += `<div class="hint" style="color:#b91c1c">⚠️ 有 ${j.off_axis.length} 个零点不在实轴上：`
+       + `实对称耦合矩阵实现不了，需要非对称（有向）耦合。</div>`;
+  }
+  if (cur) {
+    const cap = cur.rule ? cur.rule.capacity : "?";
+    const how = cur.rule
+      ? `（结构：${cur.rule.n_ct} 个 CT + ${cur.rule.n_cq} 个 CQ，容量≈${cap}）` : "";
+    h += cur.achievable
+      ? `<div class="hint">当前拓扑 ✓ <b>可以实现</b>综合的零点 —— 拓扑外残差 ${fmt(cur.rmse, 6)} ${how}</div>`
+      : `<div class="hint" style="color:#b91c1c">当前拓扑 ✗ <b>实现不了</b>综合的 ${j.n_zeros} 个零点 —— `
+        + `拓扑外残差 ${fmt(cur.rmse, 6)} ${how}。闭环调几何也到不了理想响应。</div>`;
+  }
+  if (j.candidates && j.candidates.length) {
+    h += '<table class="bind-tbl" style="margin-top:4px"><tr><th>可行拓扑</th>'
+       + '<th>交叉耦合</th><th>拓扑外残差</th><th></th></tr>';
+    j.candidates.forEach((c, idx) => {
+      h += `<tr><td>${c.tag}</td>`
+         + `<td class="mono">${c.edges.map(e => `${nodeName(e[0])}↔${nodeName(e[1])}`).join("　")}</td>`
+         + `<td class="mono">${Number(c.rmse).toExponential(2)}</td>`
+         + `<td><button class="btn-sm" data-sug="${idx}">采用</button></td></tr>`;
+    });
+    h += "</table>";
+    h += '<div class="hint">采用后请对照 HFSS 模型核对：建议里的窗口必须真的存在于几何里，'
+       + '否则要在 HFSS 里补窗口，或换一个你做得出来的拓扑。</div>';
+  } else {
+    h += '<div class="hint" style="color:#b45309">没找到能实现这组零点的标准拓扑 —— '
+       + '需要在 HFSS 里加耦合窗，或者减少综合的零点数。</div>';
+  }
+  el.innerHTML = h;
+  document.querySelectorAll("#hf-topo-sug button[data-sug]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      const c = (j.candidates || [])[parseInt(btn.dataset.sug, 10)];
+      if (!c) return;
+      hfState.topo.bypass = c.edges.map(e => ({ i: e[0], j: e[1], frozen: false }));
+      renderHfTopo();
+      hfTopoApply();
+    }));
+  hfTopoNote(j.message || "", cur && !cur.achievable ? "warn" : "ok");
+}
+
+/* 应用拓扑：重新生成自由度表（旧的绑定按 key 尽量保留） */
+async function hfTopoApply() {
+  renderHfTopo();
+  const t = hfTopoPayload();
+  const j = await hfPost({ action: "roles", topo: t });
+  if (!j.ok) { hfTopoNote(j.message || "拓扑不合法", "err"); return; }
+  hfState.roles = j.roles || [];
+  hfState.roleSource = j.source;
+  const keys = new Set(hfState.roles.map(r => r.key));
+  for (const k of Object.keys(hfState.binding)) if (!keys.has(k)) delete hfState.binding[k];
+  for (const k of Object.keys(hfState.limits)) if (!keys.has(k)) delete hfState.limits[k];
+  for (const k of Object.keys(hfState.enabled)) if (!keys.has(k)) delete hfState.enabled[k];
+  for (const r of hfState.roles) {
+    if (r.frozen && hfState.enabled[r.key] === undefined) hfState.enabled[r.key] = false;
+  }
+  renderHfBind(true);
+  const dropped = (j.topology && j.topology.dropped) || [];
+  const base = `拓扑已应用：${j.order} 腔 + ${t.bypass.length} 条交叉耦合，` +
+               `自由度 ${hfState.roles.length} 个`;
+  if (dropped.length) {
+    hfTopoNote(base + "；已忽略 " +
+      dropped.map(d => `M(${d.entry[0]},${d.entry[1]})（${d.why}）`).join("、"), "warn");
+  } else {
+    hfTopoNote(base, "ok");
+  }
+  hfSay("拓扑已应用，绑定表已按新自由度重载", "ok");
+}
+
+/* ---- 自由度角色 ---- */
+async function hfLoadRoles() {
+  // 自由度由**拓扑**决定；综合页矩阵只用来填「目标」参考列（维度对得上才用）
+  const t = hfTopoPayload();
+  const body = { action: "roles", topo: t };
+  if (lastMatrix && lastMatrix.n2 === t.n + 2) {
+    body.target_matrix = lastMatrix.matrix;
+    body.fbw = lastMatrix.fbw;
+  }
+  const j = await hfPost(body);
+  if (!j.ok) return;
+  hfState.roles = j.roles || [];
+  hfState.roleSource = j.source;
+  // 冻结条目（几何写死）默认不参与迭代
+  for (const r of hfState.roles) {
+    if (r.frozen && hfState.enabled[r.key] === undefined)
+      hfState.enabled[r.key] = false;
+  }
+}
+
+/* ---- 已保存的绑定（按 project|design） ---- */
+async function hfFetchSaved() {
+  try {
+    const j = await hfPost(Object.assign({ action: "binding_get" }, hfCfg()));
+    return (j && j.ok && j.found) ? j : null;
+  } catch (e) { return null; }
+}
+/* 保存过的拓扑优先于页面默认值 —— 拓扑属于模型，不属于某次会话 */
+function hfApplySavedTopo(t) {
+  if (!t) return false;
+  const n = Math.max(2, Math.min(24, parseInt(t.n, 10) || 8));
+  hfState.topo = { n, bypass: (t.bypass || []).map(b => ({
+    i: +b.i, j: +b.j, frozen: !!b.frozen })) };
+  $("hf-topo-n").value = String(n);
+  renderHfTopo();
+  return true;
+}
+function hfApplySavedBinding(j) {
+  for (const k of Object.keys(j.binding || {}))
+    if (j.binding[k]) hfState.binding[k] = j.binding[k];
+  Object.assign(hfState.limits, j.limits || {});
+  Object.assign(hfState.enabled, j.enabled || {});
+  // 首步值跟着变量名存（同一变量可能被两个角色引用）
+  const fs = j.first_step || {};
+  for (const name of Object.keys(fs)) {
+    hfState.firstStep[name] = fs[name];
+    hfState.fsEdited[name] = true;
+  }
+  return true;
+}
+async function hfLoadSavedBinding() {
+  const j = await hfFetchSaved();
+  if (!j) return false;
+  if (j.topo) hfApplySavedTopo(j.topo);
+  return hfApplySavedBinding(j);
+}
+
+function hfVarNames() {
+  return Object.keys(hfState.variables || {}).sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }));
+}
+function hfVarValue(name) {
+  const e = (hfState.variables || {})[name];
+  if (e == null) return null;
+  const v = (typeof e === "number") ? e : e.value;
+  return (v == null || Number.isNaN(+v)) ? null : +v;
+}
+function hfFirstStep(name) {
+  if (!name) return null;
+  const mine = hfState.firstStep[name];
+  if (mine != null && !Number.isNaN(+mine)) return +mine;
+  return hfVarValue(name);
+}
+
+/* 建议变量名：先用后端给的 expect，再用名字模式兜底 */
+function hfAutoGuess(role, names) {
+  if (role.expect && names.indexOf(role.expect) >= 0) return role.expect;
+  for (const n of names) {
+    const v = hfState.variables[n] || {};
+    if (role.kind === "res" && v.role === "f" && v.index === role.index) return n;
+    if (role.kind === "coup" && v.role === "c" && v.index === role.index) return n;
+    if (role.kind === "tap" && v.role === "in" &&
+        (v.index === role.index || v.index === 0)) return n;
+  }
+  return "";
+}
+
+function renderHfBind(force) {
+  const roles = hfState.roles, vars = hfState.variables;
+  if (!roles || !vars || !Object.keys(vars).length) return;
+  const names = hfVarNames();
+  const sel = (cur) => '<option value="">（不绑定）</option>' + names.map(n => {
+    const v = hfVarValue(n);
+    return '<option value="' + n + '"' + (n === cur ? " selected" : "") + '>'
+      + n + " = " + (v == null ? "?" : v) + " mm</option>";
+  }).join("");
+  let h = '<table class="bind-tbl"><tr><th title="参与迭代">迭代</th>'
+    + '<th>自由度</th><th>目标</th><th>绑定的 HFSS 变量</th>'
+    + '<th title="本行的基准值，默认取工程当前值，可直接改。上下限/步长都以它为中心。">首步值 mm</th>'
+    + '<th title="扰动探针步长：为了测灵敏度把它推动多远。不是位移限制。">探测步长 mm</th>'
+    + '<th title="每轮最多允许移动多远。留空=不限。">位移上限 mm</th>'
+    + '<th title="允许取值的范围。留空=不受这个约束。">下限 ~ 上限 mm</th></tr>';
+  for (const r of roles) {
+    const cur = force ? hfAutoGuess(r, names)
+                      : (hfState.binding[r.key] !== undefined
+                         ? hfState.binding[r.key] : hfAutoGuess(r, names));
+    hfState.binding[r.key] = cur;
+    const lim = hfState.limits[r.key] || {};
+    // 勾选状态：用户明确设过就用用户的；没设过时「几何写死」的条目默认不参与迭代
+    const on = hfState.enabled[r.key] !== undefined
+      ? hfState.enabled[r.key] !== false : !r.frozen;
+    if (hfState.enabled[r.key] === undefined) hfState.enabled[r.key] = on;
+    const fs0 = hfFirstStep(cur);
+    // 首步值越界 → 后端 build_variables 会直接抛错，这里先标红
+    const outLo = lim.lo != null && fs0 != null && fs0 < lim.lo;
+    const outHi = lim.hi != null && fs0 != null && fs0 > lim.hi;
+    const tgt = r.kind === "tap"
+      ? (r.target == null ? "—" : "Qe " + fmt(r.target, 2))
+      : fmt(r.target, 4);
+    h += '<tr class="' + (r.frozen ? "bind-row-frozen" : "")
+      + ((outLo || outHi) ? " bind-row-out" : "") + '">'
+      + '<td class="ctr"><input type="checkbox" class="en" data-en="' + r.key + '"'
+      + (on ? " checked" : "") + ' title="不勾则锁住该几何"></td>'
+      + '<td><span class="bind-k ' + r.kind + '">'
+      + (KIND_LABEL[r.kind] || r.kind) + '</span>' + r.label
+      + (r.frozen ? ' <span style="color:#b45309">（几何写死）</span>' : "")
+      + '<div class="hint" style="margin:2px 0 0">' + (r.hint || "") + '</div></td>'
+      + '<td>' + tgt + '</td>'
+      + '<td><select data-role="' + r.key + '">' + sel(cur) + '</select></td>'
+      + '<td><input class="mono fs" type="number" step="0.001" data-fs="' + r.key
+      + '" value="' + (fs0 == null ? "" : fs0) + '" placeholder="'
+      + (cur ? "工程值" : "—") + '"' + (cur ? "" : " disabled") + '>'
+      + ((outLo || outHi)
+         ? '<div class="bind-out">首步值 '
+           + (outLo ? "低于下限 " + lim.lo : "高于上限 " + lim.hi) + '</div>'
+         : "") + '</td>'
+      + '<td><input class="mono lim" type="number" step="0.01" min="0" data-st="'
+      + r.key + '" value="' + (lim.step == null ? "" : lim.step)
+      + '" placeholder="自动"></td>'
+      + '<td><input class="mono lim" type="number" step="0.01" min="0" data-cap="'
+      + r.key + '" value="' + (lim.cap == null ? "" : lim.cap)
+      + '" placeholder="不限"></td>'
+      + '<td style="white-space:nowrap">'
+      + '<input class="mono lim lim2" type="number" step="0.01" data-lo="' + r.key
+      + '" value="' + (lim.lo == null ? "" : lim.lo) + '" placeholder="—"> ~ '
+      + '<input class="mono lim lim2" type="number" step="0.01" data-hi="' + r.key
+      + '" value="' + (lim.hi == null ? "" : lim.hi) + '" placeholder="—"></td></tr>';
+  }
+  h += "</table>";
+  $("hf-bind-wrap").innerHTML = h;
+
+  document.querySelectorAll("#hf-bind-wrap select[data-role]").forEach(s =>
+    s.addEventListener("change", () => {
+      hfState.binding[s.dataset.role] = s.value;
+      renderHfBind();               // 首步值要跟着新变量走
+    }));
+  document.querySelectorAll("#hf-bind-wrap input[data-fs]").forEach(inp =>
+    inp.addEventListener("change", () => {
+      const name = hfState.binding[inp.dataset.fs];
+      const v = inp.value.trim();
+      if (!name) return;
+      if (v === "") {
+        delete hfState.firstStep[name];
+        delete hfState.fsEdited[name];      // 回到「跟着工程值」
+      } else if (isFinite(+v)) {
+        hfState.firstStep[name] = +v;
+        hfState.fsEdited[name] = true;
+      }
+      renderHfBind();
+    }));
+  document.querySelectorAll("#hf-bind-wrap input.lim").forEach(inp =>
+    inp.addEventListener("change", () => {
+      hfReadLimits();
+      const box = hfState.limits[hfLimitKey(inp)] || {};
+      if (box.lo != null && box.hi != null && box.lo > box.hi) {   // 防手滑写反
+        const t = box.lo; box.lo = box.hi; box.hi = t;
+        renderHfBind();
+      } else {
+        updateHfBindNote();      // 越界提示要跟着刚改的界刷新
+      }
+    }));
+  document.querySelectorAll("#hf-bind-wrap input.en").forEach(cb =>
+    cb.addEventListener("change", () => {
+      hfState.enabled[cb.dataset.en] = cb.checked;
+      updateHfBindNote();
+    }));
+  updateHfBindNote();
+}
+
+function hfLimitKey(inp) {
+  return inp.dataset.lo || inp.dataset.hi || inp.dataset.cap || inp.dataset.st;
+}
+function hfLimitField(inp) {
+  return inp.dataset.lo ? "lo" : inp.dataset.hi ? "hi"
+       : inp.dataset.cap ? "cap" : "step";
+}
+function hfReadLimits() {
+  document.querySelectorAll("#hf-bind-wrap input.lim").forEach(inp => {
+    const key = hfLimitKey(inp);
+    const box = hfState.limits[key] || (hfState.limits[key] = {});
+    const f = hfLimitField(inp), v = inp.value.trim();
+    if (v === "" || ((f === "step" || f === "cap") && !(+v > 0))) delete box[f];
+    else box[f] = +v;
+  });
+}
+
+function updateHfBindNote() {
+  const roles = hfState.roles || [];
+  const bound = roles.filter(r => hfState.binding[r.key]);
+  const locked = bound.filter(r => hfState.enabled[r.key] === false).length;
+  const src = hfState.roleSource === "topology"
+    ? `自由度来自上面的<b>拓扑</b>（${hfState.topo.n} 腔 + `
+      + `${(hfState.topo.bypass || []).length} 条交叉耦合）`
+    : (hfState.roleSource === "target"
+       ? "自由度来自「综合」页的耦合矩阵"
+       : "自由度用 8 腔默认表（综合页矩阵维度不是 10×10）");
+  $("hf-bind-note").innerHTML = src + " · 已绑定 <b>" + bound.length + "/"
+    + roles.length + "</b>" + (locked ? " · 锁定 " + locked + " 个" : "");
+  // 没被任何自由度用到的变量（写清楚，别让人以为漏绑了）
+  const used = new Set(bound.map(r => hfState.binding[r.key]));
+  const free = hfVarNames().filter(n => !used.has(n));
+  $("hf-unbound").innerHTML = free.length
+    ? "未被任何自由度使用的变量：" + free.map(n => "<b>" + n + "</b>").join("、")
+      + "（例如同一窗口的第二自由度，不参与迭代就无需绑定）"
+    : "";
+  // 越界行：点了「按 ± 值批量填上下限」就覆盖掉；不处理的话闭环起不来
+  const bad = hfOutOfRange();
+  $("hf-bind-out").innerHTML = bad.length
+    ? "⚠️ 首步值越界 " + bad.length + " 个：" + bad.map(b =>
+        "<b>" + b.name + "</b> = " + b.v + (b.side === "lo"
+          ? " 低于下限 " : " 高于上限 ") + b.lim).join("、")
+      + " —— 点「按 ± 值批量填上下限」覆盖，或手改这一行的界。"
+    : "";
+}
+
+/* ---- 批量工具 ---- */
+/* 首步值落在 [lo, hi] 之外的行（后端 build_variables 会直接抛错，必须先拦下） */
+function hfOutOfRange() {
+  const bad = [];
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    if (!name) continue;
+    const v = hfFirstStep(name);
+    if (v == null || !isFinite(v)) continue;
+    const box = hfState.limits[r.key] || {};
+    if (box.lo != null && v < box.lo)
+      bad.push({ key: r.key, name, v, side: "lo", lim: box.lo });
+    else if (box.hi != null && v > box.hi)
+      bad.push({ key: r.key, name, v, side: "hi", lim: box.hi });
+  }
+  return bad;
+}
+
+function hfBindFill() {
+  const d = +($("hf-bind-delta").value || 0);
+  if (!(d > 0)) { hfSay("请先填一个大于 0 的对称值", "err"); return; }
+  hfReadLimits();
+  let n = 0;
+  const rescued = [];
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    if (!name) continue;
+    // 以行上显示的首步值为中心，而不是 HFSS 当前值 —— 循环动过变量后两者会不同
+    const v = hfFirstStep(name);
+    if (v == null) continue;
+    const box = hfState.limits[r.key] || (hfState.limits[r.key] = {});
+    if (box.lo != null && v < box.lo) rescued.push(name + " 低于下限 " + box.lo);
+    else if (box.hi != null && v > box.hi) rescued.push(name + " 高于上限 " + box.hi);
+    // **覆盖**，不是取交集。旧实现写的是 max(lo, v-d) / min(hi, v+d)（只收紧），
+    // 结果：① 已有更紧的界时按钮完全无效（越界的变量永远救不回来）；
+    //       ② 旧界与新界反向时会算出 lo > hi 的倒挂区间。
+    box.lo = rnd4(v - d);
+    box.hi = rnd4(v + d);
+    n++;
+  }
+  renderHfBind();
+  hfSay(`已按首步值 ±${d} mm 覆盖 ${n} 个变量的上下限`
+      + (rescued.length ? `；其中 ${rescued.length} 个原本越界（${rescued.join("、")}）` : "")
+      + "。需要保留手调界的行请单独再改。", "ok");
+}
+
+/* recommendStep：与后端 hfss_session.recommend_step 同款规则（前端要能立刻填框） */
+function recommendStep(v, lo, hi, dflt) {
+  v = +v || 0;
+  let a = lo == null ? NaN : +lo, b = hi == null ? NaN : +hi;
+  if (!isNaN(a) && !isNaN(b) && a > b) { const t = a; a = b; b = t; }
+  let room = null;
+  if (!isNaN(a) && !isNaN(b)) {
+    room = Math.min(v - a, b - v);
+    if (!(room > 0)) room = (b - a) / 2;
+  } else if (!isNaN(a)) room = Math.abs(v - a);
+  else if (!isNaN(b)) room = Math.abs(b - v);
+  let step = (room != null && room > 0) ? 0.25 * room
+            : (Math.abs(v) > 1e-9 ? 0.05 * Math.abs(v) : (+dflt || 0.5));
+  return Math.max(Math.round(step * 1e4) / 1e4, 0.002);
+}
+
+function hfBindRecommend() {
+  hfReadLimits();
+  const dflt = +($("hf-bind-step").value || 0.5);
+  let n = 0;
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    if (!name) continue;
+    const v = hfFirstStep(name);
+    if (v == null) continue;
+    const box = hfState.limits[r.key] || (hfState.limits[r.key] = {});
+    box.step = recommendStep(v, box.lo, box.hi, dflt);
+    n++;
+  }
+  renderHfBind();
+  hfSay(`已为 ${n} 个变量填入推荐探测步长（可用范围的 1/4）。`
+      + "它只用于测灵敏度，不限制每轮位移。", "ok");
+}
+
+function hfBindSetSteps(clearIt) {
+  const v = +($("hf-bind-step").value || 0);
+  const scope = $("hf-bind-scope").value;
+  const field = $("hf-bind-field").value || "step";
+  const label = field === "cap" ? "位移上限" : "探测步长";
+  if (!clearIt && !(v > 0)) { hfSay("请先填一个大于 0 的数值（mm）", "err"); return; }
+  hfReadLimits();
+  let n = 0;
+  for (const r of hfState.roles || []) {
+    if (!hfState.binding[r.key]) continue;
+    if (scope !== "all" && r.kind !== scope) continue;
+    const box = hfState.limits[r.key] || (hfState.limits[r.key] = {});
+    if (clearIt) delete box[field]; else box[field] = rnd4(v);
+    n++;
+  }
+  renderHfBind();
+  hfSay(clearIt ? `已清空 ${n} 行的${label}（恢复自动）`
+                : `已给 ${n} 行填入${label} ${v} mm`, "ok");
+}
+
+async function hfBindSave() {
+  hfReadLimits();
+  const binding = {}, limits = {}, steps = {}, caps = {}, enabled = {};
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    // 与 renderHfBind 同一套默认：没设过就按「冻结条目不参与迭代」
+    enabled[r.key] = hfState.enabled[r.key] !== undefined
+      ? hfState.enabled[r.key] !== false : !r.frozen;
+    if (!name) continue;
+    binding[r.key] = name;
+    const box = hfState.limits[r.key] || {};
+    if (box.lo != null || box.hi != null) limits[r.key] = { lo: box.lo, hi: box.hi };
+    if (box.step != null) steps[r.key] = box.step;
+    if (box.cap != null) caps[r.key] = box.cap;
+  }
+  try {
+    const j = await hfPost(Object.assign({
+      action: "bind", binding, limits, steps, step_caps: caps, enabled,
+      first_step: hfState.firstStep,
+      topo: hfTopoPayload(),
+    }, hfCfg()));
+    if (!j.ok) { hfSay(j.message || "保存绑定失败", "err"); return; }
+    hfSay(`绑定已保存（${j.n_bound} 个）· ${j.saved_at}`, "ok");
+  } catch (e) { hfSay("保存绑定请求失败：" + e.message, "err"); }
+}
+
+/* 写入 / 求解用：所有**已绑定**变量的首步值（没绑的变量不动） */
+function hfCollectValues() {
+  const vals = {};
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    if (!name) continue;
+    const v = hfFirstStep(name);
+    if (v != null && isFinite(v)) vals[name] = v;
+  }
+  return vals;
+}
+
+async function hfWrite() {
+  const values = hfCollectValues();
+  const n = Object.keys(values).length;
+  if (!n) { hfSay("绑定表里还没有绑定任何变量", "err"); return; }
+  hfSay(`写入 ${n} 个已绑定变量的首步值…`);
+  try {
+    const j = await hfPost({ action: "write", values });
+    hfSay(j.ok ? j.message : (j.message || "写入失败"), j.ok ? "ok" : "err");
+    if (j.ok) await hfRead({ keepBinding: true });
+  } catch (e) { hfSay("写入请求失败：" + e.message, "err"); }
+}
+
+async function hfRun(action) {
+  const btn = action === "solve" ? $("hf-solve") : $("hf-export");
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = action === "solve" ? "求解中…（可能几分钟）" : "导出中…";
+  hfSay(action === "solve" ? "子进程：设变量 → 求解 → 导出 snp → 分析…"
+                           : "子进程：导出 snp → 分析…");
+  $("hf-warn").textContent = "";
+  try {
+    await hfConfigure();
+    const payload = Object.assign({ action, analyze: true }, hfCfg(), hfTarget());
+    if (action === "solve") payload.values = hfCollectValues();
+    const j = await hfPost(payload);
+    if (!j.ok) {
+      hfSay(j.message || "失败", "err");
+      if (j.stderr_tail) $("hf-warn").textContent = j.stderr_tail;
+      return;
+    }
+    hfSay(j.message || "完成", "ok");
+    if (j.path) $("ck-path").value = j.path;      // 顺手填到 snp 调谐页
+    $("hf-chips").innerHTML =
+      chip("snp", (j.detail || "").split("，")[0] || "已导出") +
+      chip("耗时", (j.elapsed_s || 0) + " s") +
+      chip("端口", (hfMeas && hfMeas.n2) || "—");
+    hfMeas = j.meas || null;
+    renderHfWarn(j.meas);
+    if (j.circuit_error) $("hf-warn").textContent = "电路分析失败：" + j.circuit_error;
+    if (j.meas_error) $("hf-warn").textContent = "矩阵提取失败：" + j.meas_error;
+  } catch (e) {
+    hfSay("请求失败：" + e.message, "err");
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+$("hf-projects").addEventListener("click", hfProjects);
+$("hf-read").addEventListener("click", () => hfRead());
+$("hf-write").addEventListener("click", hfWrite);
+$("hf-export").addEventListener("click", () => hfRun("export"));
+$("hf-solve").addEventListener("click", () => hfRun("solve"));
+$("hf-bind-fill").addEventListener("click", hfBindFill);
+$("hf-bind-rec").addEventListener("click", hfBindRecommend);
+$("hf-bind-set").addEventListener("click", () => hfBindSetSteps(false));
+$("hf-bind-clear").addEventListener("click", () => hfBindSetSteps(true));
+$("hf-bind-save").addEventListener("click", hfBindSave);
+$("hf-bind-auto").addEventListener("click", () => {
+  if (!hfState.roles) { hfSay("请先点「读取变量」", "err"); return; }
+  renderHfBind(true);
+  hfSay("已按变量名自动匹配（可逐行改）", "ok");
+});
+$("hf-topo-add").addEventListener("click", hfTopoAdd);
+$("hf-topo-from-matrix").addEventListener("click", hfTopoFromMatrix);
+$("hf-topo-suggest").addEventListener("click", hfTopoSuggest);
+$("hf-topo-apply").addEventListener("click", hfTopoApply);
+$("hf-topo-n").addEventListener("change", renderHfTopo);
+$("hf-follow").addEventListener("change", hfSyncTarget);
+
+/* ---------------- ASM 自动闭环 ---------------- */
+let asmRun = null;          // {run_id, status}
+let asmTimer = null;
+
+function asmSay(msg, kind) {
+  $("asm-msg").innerHTML = msg
+    ? `<span style="color:${kind === "err" ? "#b91c1c" : "#065f46"}">${msg}</span>` : "";
+}
+
+/* 参与迭代的行：已绑定 + 勾了「迭代」。首步值/上下限/步长都取绑定表里的。 */
+function asmRows() {
+  hfReadLimits();
+  const rows = [];
+  for (const r of hfState.roles || []) {
+    const name = hfState.binding[r.key];
+    if (!name) continue;
+    if (hfState.enabled[r.key] === false) continue;
+    const x0 = hfFirstStep(name);
+    if (x0 == null || !isFinite(x0)) continue;
+    const box = hfState.limits[r.key] || {};
+    rows.push({ var: name, i: r.i, j: r.j, kind: r.kind, label: r.label,
+                x0: x0, lo: box.lo == null ? null : box.lo,
+                hi: box.hi == null ? null : box.hi,
+                step: box.step == null ? null : box.step,
+                cap: box.cap == null ? null : box.cap });
+  }
+  return rows;
+}
+
+/* 拓扑必须包含**不参与迭代**的写死窗口（1-3），否则目标矩阵里没有它的耦合。
+   这里直接由拓扑定义生成（对角 + 主线 + 交叉耦合），不依赖绑定表状态 ——
+   绑定表可能还没读变量，但目标矩阵的拓扑不能跟着变。 */
+function asmTopoRows() {
+  const n = Math.max(2, Math.min(24, parseInt($("hf-topo-n").value, 10) || 8));
+  const rows = [];
+  for (let k = 1; k <= n; k++) rows.push({ i: k, j: k });        // 腔频
+  for (let k = 0; k <= n; k++) rows.push({ i: k, j: k + 1 });    // 主线 + 抽头
+  for (const b of hfState.topo.bypass || [])
+    rows.push({ i: +b.i, j: +b.j });                             // 交叉耦合
+  return rows;
+}
+
+function asmOpts() {
+  const useResp = $("asm-useresp") ? $("asm-useresp").checked : false;
+  return {
+    max_iter: parseInt($("asm-iter").value, 10) || 12,
+    jac_mode: $("asm-jac").value || "fd",
+    tol_resp_db: parseFloat($("asm-toldb").value) || 0.5,
+    tol_xc: parseFloat($("asm-tolxc").value) || 0.02,
+    timeout: parseFloat($("asm-timeout").value) || 3600,
+    use_response: !!useResp,
+    // 接受/拒绝按 rms 判：max 只判达标。真机实测 max 会被单个噪声条目
+    // 顶上去，整步被否决（6 轮里 5 轮被拒）。
+    accept_by_rms: true,
+    // 便宜的雅可比方向错时，第一步被拒就升级到逐变量有限差分
+    escalate_fd: true,
+    // 判决口径：**必须用真实 snp 折算**。矩阵口径（cm_response(提取矩阵)）
+    // 实测是失效的代理指标 —— run 3c75da0a50 里起点两个口径一致（都 −0.14 dB），
+    // 越优化越不一致（矩阵 −15.89 dB vs 真实 −2.17 dB），排序完全相反；
+    // 92 次仿真里 69 次是无效步。原因是提取残差相对 C_kk 是 10%~20% 的误差，
+    // 算不出矩阵口径里那个 −48.9 dB 的深反射零点（真实只有 −5.6 dB）。
+    merit: "true",
+    // 达标线：真实带内 S11 最差值（dB）
+    tol_t_s11_db: -18.0,
+    // 响应域目标拟合：冻结当轮实测的寄生，只调可调条目
+    fit_target: true,
+    // 信赖域下限保护：实测连续被拒后塌到 2.5e-4 mm，腔失谐 0.02~0.03 Ω
+    // 需要 ~0.005 mm 级调整，比它还小就物理上改不动了
+    trust_min: 1e-3,
+  };
+}
+
+function asmRequest(action) {
+  return Object.assign({ action, rows: asmRows(), topo: asmTopoRows(),
+                         opts: asmOpts() }, hfCfg(), body());
+}
+
+async function asmPreview() {
+  const rows = asmRows();
+  if (!rows.length) { asmSay("绑定表里没有勾选迭代的变量", "err"); return; }
+  asmSay("计算目标矩阵（把综合结果旋到你的拓扑上）…");
+  try {
+    const j = await hfPost(asmRequest("asm_preview"));
+    if (!j.ok) { asmSay(j.message || "预览失败", "err"); return; }
+    const tp = j.topology || {};
+    const v = tp.verify || {};
+    const bad = (tp.achievable === false) || (tp.rmse > 1e-6)
+             || (Math.max(v.s11_err || 0, v.s21_mag_err || 0) > 1e-6);
+    $("asm-chips").innerHTML =
+      chip("自由度", j.variables.length) +
+      chip("拓扑实现", tp.method === "givens" ? "Givens 旋转"
+            : (tp.method === "entries" ? "条目 LM"
+               : (tp.method === "unrealizable" ? "不可实现" : "折叠形")),
+           tp.method === "unrealizable" ? "warn" : "") +
+      chip("综合零点", (tp.zeros || []).length) +
+      chip("拓扑外残差", fmt(tp.rmse, 6), tp.rmse < 1e-6 ? "ok" : "warn") +
+      chip("响应自检", fmt(Math.max(v.s11_err || 0, v.s21_mag_err || 0), 9),
+           Math.max(v.s11_err || 0, v.s21_mag_err || 0) < 1e-6 ? "ok" : "warn");
+    let h = "<tr><th>变量</th><th>条目</th><th>首步值 mm</th>"
+          + "<th>目标 x<sub>c</sub></th><th>下限 ~ 上限</th><th>步长 / 上限</th></tr>";
+    for (const r of j.variables) {
+      h += `<tr><td><b>${esc(r.name)}</b></td>`
+        + `<td>M[${r.entry[0]},${r.entry[1]}]</td>`
+        + `<td style="text-align:right">${fmt(r.x0, 4)}</td>`
+        + `<td style="text-align:right">${fmt(r.target, 4)}</td>`
+        + `<td>${r.lo == null ? "—" : fmt(r.lo, 3)} ~ ${r.hi == null ? "—" : fmt(r.hi, 3)}</td>`
+        + `<td>${r.step == null ? "自动" : fmt(r.step, 3)} / ${r.cap == null ? "不限" : fmt(r.cap, 3)}</td></tr>`;
+    }
+    $("asm-tbl").innerHTML = h + "</table>";
+    const edges = (tp.edges || []).map(e => `M[${e[0]},${e[1]}]`).join("、") || "（无旁路）";
+    const selfErr = Math.max(v.s11_err || 0, v.s21_mag_err || 0);
+    const zs = (tp.zeros || []).map(z => Number(z).toFixed(2)).join("、");
+    // 拓扑实现不了综合的响应时（旁路数不够 / 结构装不下），必须明说，
+    // 否则用户会拿一个错的理想目标去优化几何。
+    $("asm-note").innerHTML =
+      `<span style="color:${bad ? "#b91c1c" : "var(--muted)"}">`
+      + `综合有限零点 ${(tp.zeros || []).length} 个${zs ? `（${zs}）` : ""}；`
+      + `交叉耦合已落在 ${edges}；主线耦合符号已规范为正，与实测同一把尺。`
+      + (tp.off_axis && tp.off_axis.length
+         ? `<br>⚠️ 有 ${tp.off_axis.length} 个零点不在实轴上，实对称矩阵实现不了。` : "")
+      + (bad
+         ? `<br>⚠️ 这个拓扑<b>实现不了</b>综合的理想响应（拓扑外残差 `
+           + `${fmt(tp.rmse, 6)}，响应自检 ${fmt(selfErr, 9)}）。`
+           + `正在按综合零点找可行拓扑，见上方「拓扑」卡片。`
+         : "")
+      + "</span>";
+    asmSay(bad ? "目标不可实现 —— 先修拓扑或综合指标" : "目标就绪 —— 点「启动闭环」开始",
+           bad ? "err" : "ok");
+    // 不可实现时**主动**去实测候选拓扑，别让用户自己猜该加哪个窗口
+    if (bad) hfTopoSuggest();
+  } catch (e) { asmSay("预览请求失败：" + e.message, "err"); }
+}
+
+async function asmStart() {
+  const rows = asmRows();
+  if (!rows.length) { asmSay("绑定表里没有勾选迭代的变量", "err"); return; }
+  const bad = hfOutOfRange();
+  if (bad.length) {
+    asmSay("首步值越界 " + bad.length + " 个（" + bad.map(b => b.name).join("、")
+         + "）—— 先点「按 ± 值批量填上下限」或手改上下限，否则后端会拒绝启动", "err");
+    return;
+  }
+  asmSay("启动中…");
+  try {
+    const j = await hfPost(asmRequest("asm_start"));
+    if (!j.ok) { asmSay(j.message || "启动失败", "err"); return; }
+    asmRun = { run_id: j.run_id, status: j.status };
+    asmSay("闭环已启动，正在跑第 1 轮仿真…", "ok");
+    asmPoll();
+    if (asmTimer) clearInterval(asmTimer);
+    asmTimer = setInterval(asmPoll, 3000);
+  } catch (e) { asmSay("启动请求失败：" + e.message, "err"); }
+}
+
+async function asmPoll() {
+  if (!asmRun) return;
+  try {
+    const j = await hfPost({ action: "asm_status", run_id: asmRun.run_id });
+    if (!j.ok) { asmSay(j.message || "状态读取失败", "err"); return; }
+    asmRun.status = j.status;
+    asmRender(j);
+    if (j.status !== "running") {
+      if (asmTimer) { clearInterval(asmTimer); asmTimer = null; }
+      const tail = j.status === "done" ? ("结束：" + (j.reason || ""))
+        : (j.status === "stopped" ? "已停止" : ("出错：" + (j.error || "")));
+      asmSay(tail, j.status === "error" ? "err" : "ok");
+    }
+  } catch (e) { /* 轮询失败不致命，下一次再试 */ }
+}
+
+function asmRender(j) {
+  const st = j.status;
+  const lm = j.last_measure || null;
+  const res = j.result || null;
+  const last = (j.history || []).filter(h => h.phase === "step").slice(-1)[0];
+  // 真实口径（snp 腔开路折算）—— 判决用的就是它，必须放最显眼的位置。
+  // 矩阵口径实测是失效代理（run 3c75da0a50：矩阵 −15.89 dB vs 真实 −2.17 dB），
+  // 只作参考，别拿它当成绩。
+  const tS11 = (last && last.t_s11_worst_db != null) ? last.t_s11_worst_db
+             : (lm && lm.t_s11_worst_db != null) ? lm.t_s11_worst_db : null;
+  $("asm-chips").innerHTML =
+    chip("状态", { running: "运行中", done: "已结束", stopped: "已停止",
+                   error: "出错" }[st] || st,
+         st === "running" ? "" : (st === "error" ? "bad" : "ok")) +
+    chip("真实带内 S11 最差", tS11 == null ? "—" : fmt(tS11, 2) + " dB",
+         tS11 == null ? "" : (tS11 <= -18 ? "ok" : "bad")) +
+    chip("仿真次数", j.n_sim) +
+    chip("阶段", j.phase || "—") +
+    chip("带内 dB rms", last && last.resp_db != null ? fmt(last.resp_db, 3) + " dB" : "—",
+         last && last.resp_db != null && last.resp_db <= 0.5 ? "ok" : "warn") +
+    chip("全域", last && last.resp_lin != null ? fmt(last.resp_lin, 5) : "—") +
+    chip("x<sub>c</sub> 残差 max", last && last.xc_err != null ? fmt(last.xc_err, 4) : "—") +
+    chip("rms", last && last.xc_rms != null ? fmt(last.xc_rms, 4) : "—") +
+    chip("耗时", (j.elapsed_s || 0) + " s");
+
+  const warns = [];
+  if (lm && lm.warnings) warns.push(...lm.warnings);
+  if (res && res.warnings) warns.push(...res.warnings);
+  $("asm-warn").innerHTML = warns.map(w => "⚠️ " + esc(w)).join("<br>");
+
+  // 变量表：目标 / 本轮实测 / 当前几何 / 位移
+  const vars = j.variables || [];
+  const xcur = j.x_last || j.x_best || null;
+  let h = "<tr><th>变量</th><th>条目</th><th>目标 x<sub>c</sub></th>"
+        + "<th>本轮实测</th><th>差</th><th>可信</th>"
+        + "<th>首步 mm</th><th>当前 mm</th><th>位移</th></tr>";
+  vars.forEach((v, k) => {
+    const m = lm && lm.xc ? lm.xc[k] : null;
+    const ok = lm && lm.ok_flags ? lm.ok_flags[k] : true;
+    const cur = xcur ? xcur[k] : null;
+    const d = (m != null && v.target != null) ? (m - v.target) : null;
+    h += `<tr style="${ok ? "" : "color:#b91c1c"}">`
+      + `<td><b>${esc(v.name)}</b></td>`
+      + `<td>M[${v.entry[0]},${v.entry[1]}]</td>`
+      + `<td style="text-align:right">${fmt(v.target, 4)}</td>`
+      + `<td style="text-align:right">${m == null ? "—" : fmt(m, 4)}</td>`
+      + `<td style="text-align:right">${d == null ? "—" : fmt(d, 4)}</td>`
+      + `<td>${lm ? (ok ? "是" : "否") : "—"}</td>`
+      + `<td style="text-align:right">${fmt(v.x0, 4)}</td>`
+      + `<td style="text-align:right">${cur == null ? "—" : fmt(cur, 4)}</td>`
+      + `<td style="text-align:right">${cur == null ? "—" : fmt(cur - v.x0, 4)}</td></tr>`;
+  });
+  $("asm-tbl").innerHTML = h + "</table>";
+
+  // 历史
+  let hh = "<tr><th>轮</th><th>阶段</th><th>仿真</th>"
+         + "<th>真实带内 S11</th><th>带内 dB rms</th>"
+         + "<th>全域</th><th>x<sub>c</sub> max</th><th>x<sub>c</sub> rms</th>"
+         + "<th>判定</th><th>备注</th></tr>";
+  for (const r of j.history || []) {
+    const col = r.phase === "step" ? (r.accepted ? "" : "color:#b45309") : "";
+    const t = r.t_s11_worst_db;
+    hh += `<tr style="${col}"><td>${r.it}</td><td>${r.phase}</td>`
+      + `<td>${r.n_sim}</td>`
+      + `<td style="text-align:right;font-weight:600;color:${
+           t == null ? "var(--muted)" : (t <= -18 ? "#15803d" : "#b91c1c")}">${
+           t == null ? "—" : fmt(t, 2) + " dB"}</td>`
+      + `<td style="text-align:right">${r.resp_db == null ? "—" : fmt(r.resp_db, 3)}</td>`
+      + `<td style="text-align:right">${r.resp_lin == null ? "—" : fmt(r.resp_lin, 5)}</td>`
+      + `<td style="text-align:right">${r.xc_err == null ? "—" : fmt(r.xc_err, 4)}</td>`
+      + `<td style="text-align:right">${r.xc_rms == null ? "—" : fmt(r.xc_rms, 4)}</td>`
+      + `<td>${r.phase === "step" ? (r.accepted ? "接受" : "拒绝") : "—"}</td>`
+      + `<td style="color:var(--muted)">${esc(r.note || "")}</td></tr>`;
+  }
+  $("asm-hist").innerHTML = hh + "</table>";
+
+  const tp = j.topology;
+  $("asm-note").innerHTML = tp
+    ? ("目标矩阵：拓扑实现 " + tp.method + "，拓扑外残差 " + fmt(tp.rmse, 6)
+       + "，旁路 " + ((tp.edges || []).map(e => `M[${e[0]},${e[1]}]`).join("、") || "无"))
+    : "";
+  // 右栏迭代曲线：只取有 xc_rms 的轮次（探测阶段没有残差）
+  hfsHist = (j.history || []).filter((h) => h.xc_rms != null);
+  try { drawHfsFcn(); } catch (e) {}
+}
+
+async function asmStop() {
+  if (!asmRun) { asmSay("当前没有在跑的闭环", "err"); return; }
+  try {
+    const j = await hfPost({ action: "asm_stop", run_id: asmRun.run_id });
+    asmSay(j.message || "已请求停止", "ok");
+  } catch (e) { asmSay("停止请求失败：" + e.message, "err"); }
+}
+
+async function asmWrite(action) {
+  if (!asmRun) { asmSay("先跑一次闭环（或至少启动过）", "err"); return; }
+  try {
+    const j = await hfPost({ action, run_id: asmRun.run_id });
+    asmSay(j.ok ? (j.message || "已写入") : (j.message || "写入失败"),
+           j.ok ? "ok" : "err");
+    if (j.ok) await hfRead({ keepBinding: true });
+  } catch (e) { asmSay("写入请求失败：" + e.message, "err"); }
+}
+
+$("asm-preview").addEventListener("click", asmPreview);
+$("asm-start").addEventListener("click", asmStart);
+$("asm-stop").addEventListener("click", asmStop);
+$("asm-apply").addEventListener("click", () => asmWrite("asm_apply"));
+$("asm-reset").addEventListener("click", () => asmWrite("asm_reset"));
+
+/* ---------------- 响应对比：理想 / 目前 / 调试 ---------------- */
+let lastCv = null;
+
+async function cvDraw() {
+  const rows = asmRows();
+  if (!rows.length) {
+    $("cv-warn").textContent = "绑定表里没有勾选迭代的变量 —— 「调试」曲线需要可调条目";
+  }
+  $("cv-chips").innerHTML = chip("状态", "计算中…");
+  $("cv-warn").textContent = "";
+  try {
+    const req = Object.assign({ action: "asm_curves", rows: rows,
+                                topo: asmTopoRows(), opts: asmOpts() },
+                              hfCfg(), body());
+    const p = $("cv-path").value.trim();
+    if (p) req.path = p;
+    req.opts = Object.assign({}, req.opts, {
+      plot_span: parseFloat($("cv-span").value) || 4,
+    });
+    const j = await hfPost(req);
+    if (!j.ok) {
+      $("cv-chips").innerHTML = "";
+      $("cv-warn").textContent = j.message || "曲线计算失败";
+      return;
+    }
+    lastCv = j;
+    cvRender(j);
+  } catch (e) {
+    $("cv-chips").innerHTML = "";
+    $("cv-warn").textContent = "请求失败：" + e.message;
+  }
+}
+
+function cvRender(j) {
+  const m = j.metrics || {};
+  $("cv-chips").innerHTML =
+    chip("snp", (j.path || "").split(/[\\/]/).pop()) +
+    chip("可调条目", m.n_free) +
+    chip("理想 带内S11最差", fmt(m.ideal_s11_worst_db, 2) + " dB", "ok") +
+    chip("调试 带内S11最差", fmt(m.tuned_s11_worst_db, 2) + " dB",
+         m.tuned_s11_worst_db <= -18 ? "ok" : "warn") +
+    chip("目前 带内S11最差", fmt(m.real_s11_worst_db, 2) + " dB",
+         m.real_s11_worst_db <= -18 ? "ok" : "bad") +
+    chip("目前 S21最小", fmt(m.real_s21_min_db, 2) + " dB") +
+    chip("调试vs理想 S11 rms", fmt(m.tuned_vs_ideal_s11_rms, 4)) +
+    chip("目前vs理想 S11 rms", fmt(m.real_vs_ideal_s11_rms, 4),
+         m.real_vs_ideal_s11_rms < 0.05 ? "ok" : "bad") +
+    chip("电路vs目前 S11 rms", fmt(m.circuit_vs_real_s11_rms, 4),
+         m.circuit_vs_real_s11_rms < 0.05 ? "ok" : "bad") +
+    chip("提取残差", fmt(m.resid_max, 4),
+         m.resid_max <= 0.2 ? "ok" : "warn") +
+    chip("拟合", m.fit_converged ? "收敛" : "未收敛",
+         m.fit_converged ? "ok" : "warn") +
+    chip("nfev", m.fit_nfev);
+  const ws = j.warnings || [];
+  $("cv-warn").innerHTML = ws.length
+    ? ws.map(w => "⚠️ " + esc(w)).join("<br>") : "";
+  let h = "<tr><th>变量</th><th>条目</th><th>实测 x<sub>c</sub></th>"
+        + "<th>调试目标</th><th>变化</th><th>可达域</th></tr>";
+  for (const r of j.table || []) {
+    const d = r.target - r.meas;
+    const atBound = (Math.abs(r.target - r.lo) < 1e-6
+                  || Math.abs(r.target - r.hi) < 1e-6);
+    h += `<tr><td><b>${esc(r.var)}</b></td>`
+      + `<td>M[${r.entry[0]},${r.entry[1]}]</td>`
+      + `<td style="text-align:right">${fmt(r.meas, 4)}</td>`
+      + `<td style="text-align:right">${fmt(r.target, 4)}</td>`
+      + `<td style="text-align:right;color:${atBound ? "#b91c1c" : "inherit"}">`
+      + `${d >= 0 ? "+" : ""}${fmt(d, 4)}${atBound ? " 撞界" : ""}</td>`
+      + `<td>${fmt(r.lo, 3)} ~ ${fmt(r.hi, 3)}</td></tr>`;
+  }
+  $("cv-tbl").innerHTML = h + "</table>";
+  drawCv();
+}
+
+function drawCv() {
+  const cv = $("cv-plot");
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  if (!lastCv) return;
+  const pad = { l: 52, r: 16, t: 12, b: 28 };
+  const x0 = pad.l, x1 = w - pad.r, y0 = pad.t, y1 = h - pad.b;
+  const C = lastCv.curves;
+  const F = C.f_ghz;
+  const fmin = F[0], fmax = F[F.length - 1];
+  const mapX = f => x0 + (f - fmin) / (fmax - fmin) * (x1 - x0);
+  const showCircuit = $("cv-circuit") && $("cv-circuit").checked;
+  const series = [
+    ["ideal", "#111827", 1.6, [5, 3]],
+    ["real", "#dc2626", 1.8, null],
+    ["tuned", "#16a34a", 1.6, null],
+  ];
+  if (showCircuit) series.push(["circuit", "#94a3b8", 1.1, null]);
+  // Y 轴：底部 = 最深值向下取整 10 dB，夹在 −60 与 −120 之间，顶部 +2 dB
+  let mn = Infinity;
+  for (const [k] of series) {
+    for (const v of C[k].s11_db) if (v !== null && v < mn) mn = v;
+    for (const v of C[k].s21_db) if (v !== null && v < mn) mn = v;
+  }
+  const ymin = Math.min(Math.max(Math.floor(mn / 10) * 10, -120), -60);
+  const ymax = 2;
+  const mapY = v => y1 - (v - ymin) / (ymax - ymin) * (y1 - y0);
+  const yTicks = niceTicks(ymin, ymax, 8);
+  const xTicks = niceTicks(fmin, fmax, 8);
+
+  // 通带阴影
+  const band = (lastCv.metrics || {}).band || 1.0;
+  const b = synBand();
+  const flo = b.f0_ghz - b.bw_mhz / 2000, fhi = b.f0_ghz + b.bw_mhz / 2000;
+  if (fhi > fmin && flo < fmax) {
+    ctx.fillStyle = "#eef2ff";
+    ctx.fillRect(mapX(Math.max(flo, fmin)), y0,
+                 mapX(Math.min(fhi, fmax)) - mapX(Math.max(flo, fmin)),
+                 y1 - y0);
+  }
+  ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#6b7280";
+  ctx.font = "11px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const ydec = yTicks.step < 1 ? 1 : 0;
+  for (const v of yTicks.ticks) {
+    const y = mapY(v);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillText(v.toFixed(ydec), x0 - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const xdec = xTicks.step < 0.01 ? 4 : (xTicks.step < 0.1 ? 3 : 2);
+  for (const f of xTicks.ticks) {
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillText(f.toFixed(xdec), x, y1 + 6);
+  }
+  // 带边虚线
+  ctx.strokeStyle = "#a5b4fc"; ctx.setLineDash([4, 3]);
+  for (const f of [flo, fhi]) {
+    if (f < fmin || f > fmax) continue;
+    const x = mapX(f);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const drawLine = (arr, col, lw, dash) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    let pen = false;
+    arr.forEach((v, i) => {
+      // null = 代理模型窗口外（线性模型不成立），断线而不是画垃圾
+      if (v === null || v === undefined || !isFinite(v)) { pen = false; return; }
+      const x = mapX(F[i]), y = mapY(Math.max(v, ymin));
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  // 先画参考线，再画主要曲线（后者压在上面）
+  for (const [k, col, lw, dash] of series.slice().reverse()) {
+    drawLine(C[k].s21_db, col, lw, dash);
+  }
+  // S11 用同色但更细的虚线区分（实线 = S21，虚线 = S11）
+  for (const [k, col, lw] of series.slice().reverse()) {
+    ctx.globalAlpha = 0.85;
+    drawLine(C[k].s11_db, col, Math.max(lw - 0.4, 0.9), [2, 2]);
+    ctx.globalAlpha = 1;
+  }
+  // 图例（左上）：实线 = S21，虚线 = S11
+  ctx.font = "10.5px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  let ly = y0 + 4;
+  for (const [k, col, lw, dash] of series) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x0 + 6, ly + 5); ctx.lineTo(x0 + 26, ly + 5);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col;
+    const nm = { ideal: "理想", real: "目前", tuned: "调试", circuit: "电路" }[k];
+    ctx.fillText(nm + "  S21实线 / S11虚线", x0 + 30, ly);
+    ly += 13;
+  }
+}
+
+$("cv-draw").addEventListener("click", cvDraw);
+$("cv-circuit").addEventListener("change", drawCv);
+$("cv-span").addEventListener("change", cvDraw);
+
+/* ---------------- 项目存档 ---------------- */
+const PROJ_VERSION = 1;
+const DRAFT_KEY = "pz_studio_draft_v1";
+const CUR_KEY = "pz_studio_current_v1";
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* 存的是**输入**（指标/零点/抑制指标/两页配置/绑定表），不是响应曲线：
+   载入后重新综合一次即可，文件小、算法升级也不会失效。 */
+function collectProject() {
+  const val = id => { const e = $(id); return e ? e.value : ""; };
+  return {
+    version: PROJ_VERSION,
+    // 综合页
+    order: val("order"), fl: val("fl"), fh: val("fh"),
+    df1: val("df1"), df2: val("df2"),
+    rl: val("rl"), qu: val("qu"), span: val("span"),
+    widen_pct: val("widen-pct"), matrix_form: val("matrix-form"),
+    mode: state.mode,
+    zeros: state.zeros.map(z => z.slice()),
+    zero_nodes: state.zeros.map((_, i) => state.tzNodes[i] || null),
+    specs: state.specs.map(s => ({ f1: s.f1, f2: s.f2, db: s.db })),
+    // snp 调谐页
+    circuit: {
+      path: val("ck-path"), ext: val("ck-ext"), cav: val("ck-cav"),
+      term: val("ck-term"), z: val("ck-z"),
+      order: val("ck-order"), f0: val("ck-f0"), bw: val("ck-bw"),
+    },
+    // Ansys 联动页
+    hfss: {
+      project: val("hf-project"), design: val("hf-design"),
+      setup: val("hf-setup"), sweep: val("hf-sweep"),
+      f0: val("hf-f0"), bw: val("hf-bw"), span: val("hf-span"),
+      follow: hfFollow(),
+      topo: hfTopoPayload(),
+      binding: Object.assign({}, hfState.binding),
+      limits: JSON.parse(JSON.stringify(hfState.limits || {})),
+      enabled: Object.assign({}, hfState.enabled),
+      first_step: Object.assign({}, hfState.firstStep),
+    },
+  };
+}
+
+function applyProject(p) {
+  if (!p || typeof p !== "object") return false;
+  const set = (id, v) => { if (v !== undefined && v !== null && $(id)) $(id).value = v; };
+  set("order", p.order); set("fl", p.fl); set("fh", p.fh);
+  set("df1", p.df1); set("df2", p.df2);
+  set("rl", p.rl); set("qu", p.qu); set("span", p.span);
+  set("widen-pct", p.widen_pct); set("matrix-form", p.matrix_form);
+  if (p.mode) state.mode = p.mode;
+  state.zeros = (p.zeros || []).map(z => [+z[0], +(z[1] || 0)])
+    .filter(z => isFinite(z[0]) && isFinite(z[1]));
+  state.tzNodes = state.zeros.map((_, i) => {
+    const nd = (p.zero_nodes || [])[i];
+    return (Array.isArray(nd) && nd.length === 2 &&
+            isFinite(+nd[0]) && isFinite(+nd[1]))
+      ? [Math.round(+nd[0]), Math.round(+nd[1])] : null;
+  });
+  state.specs = (p.specs || []).map(s => ({
+    f1: s.f1 == null ? "" : String(s.f1),
+    f2: s.f2 == null ? "" : String(s.f2),
+    db: s.db == null ? "" : String(s.db),
+  }));
+  const ck = p.circuit || {};
+  set("ck-path", ck.path); set("ck-ext", ck.ext); set("ck-cav", ck.cav);
+  set("ck-term", ck.term); set("ck-z", ck.z);
+  set("ck-order", ck.order); set("ck-f0", ck.f0); set("ck-bw", ck.bw);
+  if ($("ck-term")) $("ck-zwrap").hidden = $("ck-term").value !== "custom";
+  const hf = p.hfss || {};
+  set("hf-project", hf.project); set("hf-design", hf.design);
+  set("hf-setup", hf.setup); set("hf-sweep", hf.sweep);
+  set("hf-f0", hf.f0); set("hf-bw", hf.bw); set("hf-span", hf.span);
+  if ($("hf-follow") && hf.follow !== undefined) $("hf-follow").checked = !!hf.follow;
+  // 拓扑属于模型：存档里有就用存档的（没有就保留页面默认）
+  if (hf.topo) hfApplySavedTopo(hf.topo);
+  // 绑定表：先放回内存，读变量后 renderHfBind 会用它们
+  hfState.binding = Object.assign({}, hf.binding || {});
+  hfState.limits = JSON.parse(JSON.stringify(hf.limits || {}));
+  hfState.enabled = Object.assign({}, hf.enabled || {});
+  hfState.firstStep = Object.assign({}, hf.first_step || {});
+  hfState.fsEdited = {};
+  for (const k of Object.keys(hfState.firstStep)) hfState.fsEdited[k] = true;
+  syncInputs();
+  renderTZList(); renderSpecs();
+  try { hfSyncTarget(); } catch (e) {}
+  if (hfState.roles && Object.keys(hfState.variables || {}).length) renderHfBind();
+  return true;
+}
+
+function updateProjNote(extra) {
+  const n = $("proj-name").value.trim();
+  let s = n ? "当前项目：<b>" + esc(n) + "</b>"
+            : "未命名 — 填写名称后点「保存」";
+  s += "<br>改动会自动暂存到本浏览器，重新打开页面自动恢复";
+  if (extra) s += '<br><span class="dirty">' + extra + "</span>";
+  $("proj-note").innerHTML = s;
+}
+
+function saveDraft() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collectProject())); }
+  catch (e) { /* 隐私模式 / 配额满：不致命 */ }
+}
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+async function refreshProjects(selectName) {
+  try {
+    const r = await fetch("/api/projects");
+    const j = await r.json();
+    const names = (j.projects || []).map(p => p.name);
+    const opts = names.map(n => '<option value="' + esc(n) + '">'
+                                + esc(n) + "</option>").join("");
+    $("proj-list").innerHTML =
+      '<option value="">载入已保存的项目…</option>' + opts;
+    $("proj-names").innerHTML = opts;          // 名称输入框的候选
+    if (selectName && names.indexOf(selectName) >= 0)
+      $("proj-list").value = selectName;
+  } catch (e) { /* 服务不可达：保留现有列表 */ }
+}
+
+async function saveProject() {
+  const name = $("proj-name").value.trim();
+  if (!name) { banner("请先填写项目名称"); return; }
+  try {
+    const r = await fetch("/api/project/save", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, project: collectProject() }),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "保存失败"); return; }
+    try { localStorage.setItem(CUR_KEY, j.name); } catch (e) {}
+    banner("");
+    await refreshProjects(j.name);
+    updateProjNote();
+    banner("项目已保存：" + esc(j.name) + "（" + esc(j.saved) + "）", "ok");
+  } catch (e) { banner("保存失败：" + e.message); }
+}
+
+async function loadProject() {
+  const name = $("proj-list").value;
+  if (!name) { banner("请先在下拉框中选择要载入的项目"); return; }
+  try {
+    const r = await fetch("/api/project/load?name=" + encodeURIComponent(name));
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "载入失败"); return; }
+    applyProject(j.project);
+    $("proj-name").value = j.name;
+    try { localStorage.setItem(CUR_KEY, j.name); } catch (e) {}
+    await refreshProjects(j.name);
+    updateProjNote();
+    saveDraft();
+    await synth();
+    banner("已载入项目：" + esc(j.name)
+           + (j.saved ? "（保存于 " + esc(j.saved) + "）" : ""), "ok");
+  } catch (e) { banner("载入失败：" + e.message); }
+}
+
+async function deleteProject() {
+  const name = $("proj-list").value || $("proj-name").value.trim();
+  if (!name) { banner("请先选择要删除的项目"); return; }
+  if (typeof confirm === "function"
+      && !confirm("删除项目「" + name + "」？此操作不可撤销。")) return;
+  try {
+    const r = await fetch("/api/project/delete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const j = await r.json();
+    if (!j.ok) { banner(j.error || "删除失败"); return; }
+    await refreshProjects();
+    banner("已删除项目：" + esc(j.name), "ok");
+  } catch (e) { banner("删除失败：" + e.message); }
+}
+
+$("proj-save").addEventListener("click", saveProject);
+$("proj-load").addEventListener("click", loadProject);
+$("proj-del").addEventListener("click", deleteProject);
+$("proj-name").addEventListener("input", updateProjNote);
+
+/* ---------------- 启动收尾 ----------------
+   草稿恢复必须放在脚本最后：applyProject / collectProject 依赖后面才定义的
+   hfState（const 有暂时性死区，放在前面会 ReferenceError）。 */
+(function boot() {
+  const d = restoreDraft();
+  if (d) {
+    try { applyProject(d); synth(); }
+    catch (e) { /* 草稿格式不对就保留默认值 */ }
+  }
+  try {
+    const cur = localStorage.getItem(CUR_KEY);
+    if (cur) $("proj-name").value = cur;
+  } catch (e) {}
+  window.addEventListener("beforeunload", saveDraft);
+  document.addEventListener("change", saveDraft);
+  refreshProjects();
+  updateProjNote();
+  // Ansys 页的初始状态：拓扑表 + f0/BW 跟随综合页
+  try { renderHfTopo(); } catch (e) {}
+  try { hfSyncTarget(); } catch (e) {}
+})();
+
+/* ---------------- hfss仿真 · 右栏：迭代曲线 / 耦合矩阵 ---------------- */
+let hfsHist = [];          // ASM 每轮 xc_rms（画迭代曲线用）
+
+function renderHfWarn(m) {
+  // 实测表删掉后，提取阶段的告警仍然要显示在「状态」卡里
+  const warns = ((m && m.warnings) || []).map(w => "⚠️ " + w).join("<br>");
+  const el = $("hf-warn");
+  if (el) el.innerHTML = warns;
+}
+
+function hfsEmpty(cv, msg) {
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = getCss("--muted");
+  ctx.font = "12px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(msg, w / 2, h / 2);
+}
+
+/* 优化迭代：ASM 每轮 x_c 残差（rms）。看趋势不看单点 —— 接受/拒绝按 rms 判。 */
+function drawHfsFcn() {
+  const cv = $("hfs-fcn");
+  if (!cv) return;
+  const now = $("hfs-fcn-now");
+  const rows = hfsHist;
+  if (!rows.length) {
+    if (now) now.textContent = "—";
+    hfsEmpty(cv, "启动 ASM 闭环后，每轮 x_c 残差画在这里");
+    return;
+  }
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.clearRect(0, 0, w, h);
+  const padL = 44, padR = 10, padT = 10, padB = 22;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const vals = rows.map((r) => r.xc_rms);
+  const vmax = Math.max(...vals) * 1.1 || 1;
+  const X = (i) => padL + (rows.length === 1 ? pw / 2 : pw * i / (rows.length - 1));
+  const Y = (v) => padT + ph * (1 - v / vmax);
+
+  ctx.strokeStyle = getCss("--line");
+  ctx.lineWidth = 1;
+  ctx.fillStyle = getCss("--muted");
+  ctx.font = "10px system-ui";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  niceTicks(0, vmax, 4).ticks.forEach((t) => {
+    const y = Y(t);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(t.toFixed(3), padL - 4, y);
+  });
+
+  ctx.strokeStyle = getCss("--s21");
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  rows.forEach((r, i) => {
+    const x = X(i), y = Y(r.xc_rms);
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  });
+  ctx.stroke();
+  rows.forEach((r, i) => {
+    ctx.fillStyle = r.accepted === false ? "#d97706" : getCss("--s21");
+    ctx.beginPath(); ctx.arc(X(i), Y(r.xc_rms), 2.6, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = getCss("--muted");
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  const stride = Math.max(1, Math.ceil(rows.length / 10));
+  rows.forEach((r, i) => {
+    if (rows.length <= 12 || i % stride === 0) ctx.fillText(String(r.it), X(i), h - padB + 4);
+  });
+  if (now) now.textContent = "当前 rms " + vals[vals.length - 1].toFixed(4);
+}
+
+/* N+2 耦合矩阵：优先综合页的目标矩阵，其次实测提取的矩阵 */
+function renderHfsMat() {
+  const t = $("hfs-mat");
+  if (!t) return;
+  let src = null;
+  if (lastMatrix && lastMatrix.matrix) src = lastMatrix;
+  else if (hfMeas && hfMeas.matrix) {
+    src = { n2: hfMeas.n2, n: hfMeas.n, matrix: hfMeas.matrix };
+  }
+  if (!src) {
+    t.innerHTML = '<tbody><tr><td style="color:var(--muted)">'
+      + '综合页出矩阵 / 导出 snp 后显示</td></tr></tbody>';
+    return;
+  }
+  const n2 = src.n2, n = src.n;
+  const labels = ["S"];
+  for (let k = 1; k <= n; k++) labels.push(String(k));
+  labels.push("L");
+  const cell = (v, i, k) => {
+    const zero = Math.abs(v) < 5e-7;
+    const isPort = (i === 0 || i === n2 - 1 || k === 0 || k === n2 - 1);
+    const cls = [zero ? "z" : "", i === k ? "diag" : "",
+                 (!zero && isPort && i !== k) ? "port" : ""].filter(Boolean).join(" ");
+    return `<td class="${cls}">${zero ? "·"
+      : (Math.abs(v) < 0.01 ? v.toExponential(1) : v.toFixed(3))}</td>`;
+  };
+  let h = "<tr><th></th>" + labels.map((l) => `<th>${l}</th>`).join("") + "</tr>";
+  for (let i = 0; i < n2; i++) {
+    h += `<tr><th>${labels[i]}</th>`;
+    for (let k = 0; k < n2; k++) {
+      const v = src.matrix[i][k];
+      h += cell(Array.isArray(v) ? v[0] : v, i, k);
+    }
+    h += "</tr>";
+  }
+  t.innerHTML = h;
+}
+
+/* 规格优化：通带回波（等波纹）+ 阻带抑制同时成立 */
+async function hfsOptimize() {
+  const out = $("hfs-opt-out");
+  if (!collectSpecs().length) {
+    out.innerHTML = '<span style="color:#b91c1c">请先在综合页添加至少一条带外抑制指标</span>';
+    return;
+  }
+  if (!state.zeros.some(([re, im]) => Math.abs(im) < 1e-12)) {
+    out.innerHTML = '<span style="color:#b91c1c">没有可移动的实零点：请先在综合页添加实零点</span>';
+    return;
+  }
+  const mode = $("hfs-mode").value;
+  const b = body();
+  b.opt_mode = mode;                       // 别用 mode —— 那是综合模式
+  b.rl_req_db = parseFloat($("hfs-rlreq").value) || b.rl_db;
+  b.widen_pct = Math.min(Math.max(parseFloat($("hfs-widen").value) || 0, 0), 100);
+  const btn = $("hfs-opt");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "寻优中…";
+  out.textContent = "寻优中（零点 + 展宽同时搜）…";
+  try {
+    const r = await fetch("/api/optimize", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    });
+    const j = await r.json();
+    if (!j.ok) {
+      out.innerHTML = '<span style="color:#b91c1c">' + esc(j.error || "寻优失败") + '</span>';
+      return;
+    }
+    state.zeros = j.zeros.map((z) => z.slice());
+    syncTzNodes();
+    if (j.fl_ghz) {
+      state.df1 = Math.round((j.fl_ghz - state.fl) * 1e3 * 1000) / 1000;
+      state.df2 = Math.round((j.fh_ghz - state.fh) * 1e3 * 1000) / 1000;
+      $("df1").value = state.df1;
+      $("df2").value = state.df2;
+    }
+    renderTZList();
+    await synth();
+    let html = '<div style="color:' + (j.feasible ? "#059669" : "#b91c1c") + '">'
+             + esc(j.message) + "</div>";
+    if (j.rl_req_db != null) {
+      html += `<div>通带回波：<b>${fmt(j.rl_req_achieved_db, 2)} dB</b>`
+            + `（要求 ${fmt(j.rl_req_db, 1)} dB，余量 ${fmt(j.rl_req_margin_db, 2)} dB）`
+            + `　寻优前 ${fmt(j.rl_req_before_db, 2)} dB</div>`;
+    }
+    html += `<div>阻带抑制最差余量：<b>${fmt(j.worst_margin_db, 2)} dB</b></div>`;
+    html += `<div>需求带内最差插损：${fmt(j.il_req_before_db, 2)} → `
+          + `<b>${fmt(j.il_req_db, 2)} dB</b></div>`;
+    out.innerHTML = html;
+  } catch (e) {
+    out.innerHTML = '<span style="color:#b91c1c">请求失败：' + esc(e.message) + '</span>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------------- 页面切换 ---------------- */
+function showPage(name) {
+  for (const p of document.querySelectorAll("nav.pages button"))
+    p.classList.toggle("on", p.dataset.page === name);
+  $("page-synth").hidden = name !== "synth";
+  const ph = $("page-hfsim");
+  if (ph) ph.hidden = name !== "hfsim";
+  // 切换后 canvas 尺寸变了，需要重绘
+  if (name === "synth") { drawResp(); }
+  else if (name === "hfsim") {
+    drawCkResp();
+    // 综合页的指标 / 展宽可能刚改过，进 hfss 页时把 f0/BW 对齐
+    try { hfSyncTarget(); } catch (e) {}
+    if (!hfStatusLoaded) hfStatus();
+    try { drawHfsFcn(); } catch (e) {}
+  }
+}
+$("page-nav").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-page]");
+  if (b) showPage(b.dataset.page);
+});
+
+/* hfss仿真 · 规格优化控件（防御式绑定：DOM 桩里没有这些控件也不能崩） */
+if ($("hfs-opt")) $("hfs-opt").addEventListener("click", hfsOptimize);
+// 「理想」模式不卡通带回波 —— 把回波输入框置灰，免得以为它在起作用
+if ($("hfs-mode")) {
+  $("hfs-mode").addEventListener("change", () => {
+    const ideal = $("hfs-mode").value === "ideal";
+    $("hfs-rlreq").disabled = ideal;
+    $("hfs-rlreq").style.opacity = ideal ? ".45" : "";
+  });
+}
+try { renderHfsMat(); } catch (e) {}
+try { drawHfsFcn(); } catch (e) {}
+window.addEventListener("resize", () => {
+  if (!$("page-hfsim").hidden) {
+    drawCkResp();
+    try { drawHfsFcn(); } catch (e) {}
+  }
+});
+
+</script>
+</body>
+</html>

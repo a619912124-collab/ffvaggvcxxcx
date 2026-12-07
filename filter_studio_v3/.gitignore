@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.venv/
+
+# 运行产物 / 仿真数据（s2p、日志、绑定缓存）
+out/
+*.s2p
+*.s2p.stale
+*.out
+batch.log
+last_synthesis.json
+
+# HFSS 工程与本地大文件
+*.aedt
+*.aedb/
+*.lock
+.pytest_tmp_v3.log
+reference/

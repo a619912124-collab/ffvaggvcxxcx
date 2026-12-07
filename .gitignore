@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.venv/
+venv/
+
+# 运行产物 / 仿真数据
+out/
+*.s2p
+*.s10p
+*.s2p.stale
+*.out
+*.log
+batch.log
+last_synthesis.json
+*.npz
+*.npy
+
+# HFSS 工程与本地大文件
+*.aedt
+*.aedb/
+*.lock
+
+# 第三方参考代码（论文附带，含各自 LICENSE）
+reference/
+
+# WorkBuddy / 编辑器 / 系统
+.workbuddy/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
